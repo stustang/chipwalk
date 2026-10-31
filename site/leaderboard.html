@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chipwalk Leaderboard</title>
 <meta name="description" content="Top 10 players in every world of Chipwalk, a small puzzle game for short breaks.">
+<link rel="canonical" href="https://chipwalk.com/leaderboard">
+<meta name="theme-color" content="#101217">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chipwalk">
+<meta property="og:title" content="Chipwalk leaderboard">
+<meta property="og:description" content="The top 10 in each of Chipwalk's ten puzzle worlds. Every score is verified by replaying its moves.">
+<meta property="og:url" content="https://chipwalk.com/leaderboard">
+<meta property="og:image" content="https://chipwalk.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Chipwalk puzzle board: a coral player, gold chips, grey blocks and walls">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
@@ -27,8 +41,14 @@ body {
   padding-inline: 16px; -webkit-font-smoothing: antialiased;
 }
 .wrap { max-width: 560px; margin: 0 auto; padding-block: 20px 48px; display: flex; flex-direction: column; gap: 20px; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .brand { font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.actions { display: flex; gap: 8px; align-items: center; }
+.ghost {
+  font: 600 12px var(--display); color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px solid var(--exit-off); border-radius: 999px; padding: 7px 14px;
+}
+.ghost:hover { border-color: var(--ink); }
 .play {
   font: 600 12px var(--display); color: var(--bg); background: var(--ink); text-decoration: none;
   border-radius: 999px; padding: 8px 16px;
@@ -68,7 +88,11 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/">Chipwalk</a>
-    <a class="play" href="/">Play</a>
+    <div class="actions">
+      <button type="button" id="like" class="ghost">♥ Like</button>
+      <button type="button" id="share" class="ghost">Share</button>
+      <a class="play" href="/">Play</a>
+    </div>
   </header>
   <div>
     <h1>Leaderboard</h1>
@@ -81,6 +105,7 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
   </section>
   <p class="note">Finish a world in the game with a top 10 total and you can add your initials.</p>
 </div>
+<script src="social.js"></script>
 <script src="levels.js"></script>
 <script>
 (function () {
@@ -139,6 +164,16 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
       $('retry').onclick = () => show(current);
     }
   }
+
+  if (window.ChipwalkSocial) {
+    ChipwalkSocial.bindLike($('like'));
+    $('share').onclick = () => ChipwalkSocial.share({
+      title: 'Share the leaderboard',
+      text: `The Chipwalk leaderboard for World ${current + 1} (${WORLDS[current].name}). Can you beat these scores?`,
+      url: `${ChipwalkSocial.SITE}/leaderboard#world-${current + 1}`,
+      kind: 'leaderboard',
+    });
+  } else { $('like').hidden = true; $('share').hidden = true; }
 
   window.addEventListener('hashchange', () => show(fromHash()));
   show(fromHash());

@@ -1,4 +1,4 @@
-// Leaderboard API for api.chipwalk.com: HTTP API -> Lambda (replays and verifies runs) -> DynamoDB.
+// Leaderboard and likes API for api.chipwalk.com: HTTP API -> Lambda (replays and verifies runs) -> DynamoDB.
 const path = require('path');
 const { Stack, Duration, RemovalPolicy, CfnOutput } = require('aws-cdk-lib');
 const dynamodb = require('aws-cdk-lib/aws-dynamodb');
@@ -24,6 +24,7 @@ class ApiStack extends Stack {
       partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
       billing: dynamodb.Billing.onDemand(),
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+      timeToLiveAttribute: 'expiresAt', // daily like-rate counters clean themselves up
       removalPolicy: RemovalPolicy.RETAIN,
     });
 
@@ -62,6 +63,7 @@ class ApiStack extends Stack {
     });
     const integration = new HttpLambdaIntegration('ScoresIntegration', fn);
     api.addRoutes({ path: '/scores', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration });
+    api.addRoutes({ path: '/likes', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration });
 
     // Rate limit for the whole API: plenty for players, a ceiling for scripts.
     api.defaultStage.node.defaultChild.defaultRouteSettings = { throttlingRateLimit: 20, throttlingBurstLimit: 40 };

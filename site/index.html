@@ -1,6 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chipwalk</title>
+<meta name="description" content="Chipwalk: 100 small grid puzzles for short breaks. Push blocks, fill holes, slide on ice and outwit your mirrored twin. Free, no sign-up.">
+<link rel="canonical" href="https://chipwalk.com/">
+<meta name="theme-color" content="#101217">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chipwalk">
+<meta property="og:title" content="Chipwalk: small puzzles for short breaks">
+<meta property="og:description" content="100 grid puzzles across ten worlds. Free, no sign-up, a minute or two each.">
+<meta property="og:url" content="https://chipwalk.com/">
+<meta property="og:image" content="https://chipwalk.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Chipwalk puzzle board: a coral player, gold chips, grey blocks and walls">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
@@ -137,6 +155,8 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 @media (max-width: 520px) { .foot kbd { display: none; } }
 @media (prefers-reduced-motion: reduce) { .overlay { backdrop-filter: none; } }
 </style>
+</head>
+<body>
 
 <header class="top">
   <div class="brand">Chipwalk</div>
@@ -155,8 +175,11 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   <button id="restart" type="button">Restart <kbd>R</kbd></button>
   <button id="sound" type="button">Sound on <kbd>M</kbd></button>
   <button id="menu" type="button">Worlds <kbd>Esc</kbd></button>
+  <button id="share" type="button">Share</button>
+  <button id="like" type="button">♥ Like</button>
 </footer>
 
+<script src="social.js"></script>
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script>
@@ -208,6 +231,9 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   // ---------- game state ----------
   const $ = (id) => document.getElementById(id);
+  // Sharing, likes and analytics (social.js). The game still works if it fails to load.
+  const social = window.ChipwalkSocial || null;
+  const track = (name, params) => { if (social) social.track(name, params); };
   const canvas = $('board'), ctx = canvas.getContext('2d');
   let W = 0, L = null, state = null, history = [], moves = 0;
   let mode = 'menu'; // menu | play | fell | solved
@@ -218,6 +244,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   function startWorld(w) {
     run = { world: w, levels: [], restarts: 0, undos: 0 };
+    track('world_start', { world: w + 1, world_name: WORLDS[w].name });
     startLevel(w, 0);
   }
 
@@ -310,6 +337,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     const par = WORLDS[L.world].levels[L.level].par;
     if (moves <= par) save.perfect[`${L.world}-${L.level}`] = true;
     run.levels[L.level] = dirs.map((d) => PM.LETTER[d]).join('');
+    track('level_complete', { world: L.world + 1, level: L.level + 1, moves, par, at_par: moves <= par });
     const last = L.level === WORLDS[L.world].levels.length - 1;
     if (last) {
       save.unlocked = Math.max(save.unlocked, Math.min(L.world + 1, WORLDS.length - 1));
@@ -335,10 +363,10 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     const lastWorld = w === WORLDS.length - 1;
     const tail = lastWorld
       ? `<p>That is all ${WORLDS.reduce((a, x) => a + x.levels.length, 0)} puzzles. Replay any world to chase a better score.</p>
-         <button id="next" type="button">Back to worlds <kbd>Enter</kbd></button>`
+         <div class="row"><button id="next" type="button">Back to worlds <kbd>Enter</kbd></button><button id="sharescore" type="button">Share score</button></div>`
       : `<p>Checkpoint saved. This code unlocks World ${w + 2} on any computer:</p>
          <div class="codeword">${CODES[w + 1]}</div>
-         <button id="next" type="button">Start World ${w + 2} <kbd>Enter</kbd></button>`;
+         <div class="row"><button id="next" type="button">Start World ${w + 2} <kbd>Enter</kbd></button><button id="sharescore" type="button">Share score</button></div>`;
     showOverlay(`<h2>${lastWorld ? 'Every puzzle solved' : `World ${w + 1} complete`}</h2>
       <div class="stats">
         <div class="stat"><b>${total}</b><span>moves</span></div>
@@ -350,6 +378,12 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       <div class="scores" id="scores"><p>Loading high scores…</p></div>
       ${tail}`);
     $('next').onclick = next;
+    track('world_complete', { world: w + 1, world_name: WORLDS[w].name, moves: total, par: parTotal, at_par: atPar, restarts: run.restarts, undos: run.undos });
+    $('sharescore').onclick = () => social && social.share({
+      title: 'Share your score',
+      text: `I finished World ${w + 1} (${WORLDS[w].name}) of Chipwalk in ${total} moves, par ${parTotal}. Can you beat it?`,
+      kind: 'score',
+    });
     if (!complete) { $('scores').innerHTML = ''; return; }
     const runCopy = { ...run, levels: run.levels.slice() };
     getBoard(w).then(({ board, online }) => {
@@ -380,6 +414,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       awaitingInitials = false;
       $('scores').innerHTML = '<p>Saving…</p>';
       submitScore(w, { ...entry, name }, runCopy).then(({ board, rank, online: on, note }) => {
+        track('score_submit', { world: w + 1, moves: entry.moves, rank: rank + 1, online: on });
         if (mode === 'solved' && L.world === w) showBoard($('scores'), board, rank, on, note);
         $('next') && $('next').focus();
       });
@@ -482,6 +517,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
+    if (window.ChipwalkSocial && ChipwalkSocial.isOpen()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
     if (mode === 'solved' && (k === 'Enter' || k === ' ')) { e.preventDefault(); return next(); }
@@ -499,6 +535,10 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   $('undo').onclick = undo;
   $('restart').onclick = restart;
   $('menu').onclick = menu;
+  if (social) {
+    $('share').onclick = () => social.share();
+    social.bindLike($('like'));
+  } else { $('share').hidden = true; $('like').hidden = true; }
   $('sound').onclick = () => { save.sound = !save.sound; persist(); hud(); };
 
   let touch = null;
@@ -787,3 +827,5 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   setInterval(() => { if (!looping && L && state && state.chips === 0 && mode === 'play') loop(); }, 500);
 })();
 </script>
+</body>
+</html>

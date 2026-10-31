@@ -21,7 +21,10 @@ Progress saves at the end of each 10-puzzle world. Leaving mid-world means start
 - `site/`: everything that goes online. `index.html` (the game), `engine.js` (move rules and solver, shared with the generator and score server) and `levels.js` (generated, don't edit by hand).
 - `levels.json`: the same level set for the score server. Generated.
 - `site/leaderboard.html`: the public leaderboard page (chipwalk.com/leaderboard).
-- `api/`: the score API. `src/scores.js` is the logic, `src/lambda.js` the AWS entry point, `test.js` the tests (`npm test`).
+- `site/social.js`: share dialog (LinkedIn, X, Facebook, Reddit, Bluesky, WhatsApp, email, copy link, native share), the like counter, and `track()`, which forwards gameplay and share events to Google Analytics when it is installed. Share buttons are plain links, so no third-party scripts load.
+- `site/og.png`, `favicon.svg`, `apple-touch-icon.png`: link preview image and icons.
+- `api/`: the score and likes API. Likes are capped per network per day; IP addresses are only stored as hashes with a secret salt.
+- `api/` files: `src/scores.js` is the logic, `src/lambda.js` the AWS entry point, `test.js` the tests (`npm test`).
 - `infra/`: AWS infrastructure as code (CDK). See below.
 - `tools/generate.js`: builds `levels.js`. Run `node tools/generate.js [seed]`.
 

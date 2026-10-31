@@ -62,6 +62,20 @@ const { makeHandler } = require('./src/lambda');
   assert.equal(r.status, 200);
   assert.deepEqual(r.data.board.map((e) => e.name), ['RCE', 'ZZZ'], 'retry keeps the score that landed first');
 
+  // Likes: counted, and capped per network per day.
+  store = memoryStore();
+  const like = (ip) => handler({ requestContext: { http: { method: 'POST', sourceIp: ip } }, rawPath: '/likes' }).then((x) => ({ status: x.statusCode, data: JSON.parse(x.body) }));
+  assert.equal((await call('GET', '/likes')).data.likes, 0);
+  assert.equal((await like('1.1.1.1')).data.likes, 1);
+  assert.equal((await like('2.2.2.2')).data.likes, 2);
+  for (let i = 0; i < 24; i++) await like('1.1.1.1');
+  r = await like('1.1.1.1');
+  assert.equal(r.status, 429, 'the 26th like from one network in a day is refused');
+  assert.equal((await like('3.3.3.3')).status, 200, 'other networks are unaffected');
+  assert.equal((await call('GET', '/likes')).data.likes, 27);
+  assert.equal((await call('DELETE', '/likes')).status, 405);
+  assert.ok(![...store.sources.keys()].some((k) => k.includes('1.1.1.1')), 'raw IPs are never stored');
+
   // A store that throws must produce a clean 500, not a crash.
   store = { getBoard: async () => { throw new Error('boom'); } };
   const origError = console.error; console.error = () => {};

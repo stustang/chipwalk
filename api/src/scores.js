@@ -1,6 +1,8 @@
 // Chipwalk score API, independent of where it runs.
 //   GET  /scores?world=N   -> { board }          top 10 for a world
 //   POST /scores           -> { board, rank }    submit a finished world run
+//   GET  /likes            -> { likes }          how many people liked the game
+//   POST /likes            -> { likes }          add a like (capped per network per day)
 // Every submitted solution is replayed with the game's own engine, so a score only
 // counts if the moves really solve each level. Boards are keyed by a fingerprint of
 // each world's levels, so they start fresh when the levels change.
@@ -8,6 +10,9 @@
 // `store` provides:
 //   getBoard(world, hash)                   -> { entries, version }
 //   putBoard(world, hash, entries, version) -> true, or false if someone else wrote first
+//   getLikes()                              -> number
+//   addLike(ip, day, max)                   -> new total, or null once that network used `max` likes that day
+// Stores never keep raw IP addresses, only hashIp(secretSalt, ip).
 const PM = require('../../site/engine.js');
 const WORLDS = require('../../levels.json');
 
@@ -15,8 +20,11 @@ const HASHES = WORLDS.map((w) => PM.worldHash(w.levels));
 const MAX_BODY = 50000;
 const count = (n) => Number.isInteger(n) && n >= 0 && n <= 100000;
 const reply = (status, body) => ({ status, body });
+// One browser likes once (the game remembers); this cap stops scripts while letting a shared office network through.
+const LIKES_PER_SOURCE_PER_DAY = 25;
 
 async function handle(req, store) {
+  if (req.path === '/likes') return likes(req, store);
   if (req.path !== '/scores') return reply(404, { error: 'Not found.' });
 
   if (req.method === 'GET') {
@@ -58,9 +66,24 @@ async function handle(req, store) {
   return reply(405, { error: 'Use GET or POST.' });
 }
 
+async function likes(req, store) {
+  if (req.method === 'GET') return reply(200, { likes: await store.getLikes() });
+  if (req.method === 'POST') {
+    const day = new Date().toISOString().slice(0, 10);
+    const total = await store.addLike(req.sourceIp || '', day, LIKES_PER_SOURCE_PER_DAY);
+    if (total === null) return reply(429, { error: 'Thanks! That is plenty of likes from this network for today.' });
+    return reply(200, { likes: total });
+  }
+  return reply(405, { error: 'Use GET or POST.' });
+}
+
+const crypto = require('crypto');
+const hashIp = (salt, ip) => crypto.createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 24);
+
 // In-memory store for tests and local runs.
 function memoryStore() {
   const boards = new Map();
+  const salt = crypto.randomBytes(16).toString('hex');
   return {
     async getBoard(w, hash) { return boards.get(`${w}#${hash}`) || { entries: [], version: 0 }; },
     async putBoard(w, hash, entries, version) {
@@ -69,7 +92,16 @@ function memoryStore() {
       boards.set(`${w}#${hash}`, { entries, version: version + 1 });
       return true;
     },
+    likes: 0,
+    sources: new Map(),
+    async getLikes() { return this.likes; },
+    async addLike(ip, day, max) {
+      const k = `${hashIp(salt, ip)}#${day}`, n = this.sources.get(k) || 0;
+      if (n >= max) return null;
+      this.sources.set(k, n + 1);
+      return ++this.likes;
+    },
   };
 }
 
-module.exports = { handle, memoryStore, HASHES };
+module.exports = { handle, memoryStore, hashIp, HASHES };
