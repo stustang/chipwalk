@@ -23,7 +23,6 @@ Progress saves at the end of each 10-puzzle world. Leaving mid-world means start
 - `site/leaderboard.html`: the public leaderboard page (chipwalk.com/leaderboard).
 - `api/`: the score API. `src/scores.js` is the logic, `src/lambda.js` the AWS entry point, `test.js` the tests (`npm test`).
 - `infra/`: AWS infrastructure as code (CDK). See below.
-- `worker/`: optional online score server (Cloudflare Worker). It replays every submitted solution to reject fake scores.
 - `tools/generate.js`: builds `levels.js`. Run `node tools/generate.js [seed]`.
 
 ## How levels are made
