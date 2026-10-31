@@ -10,4 +10,4 @@ const domainName = app.node.tryGetContext('domainName');
 
 new SiteStack(app, 'ChipwalkSite', { env, domainName, description: 'Chipwalk static site: S3 + CloudFront + ACM + Route 53' });
 new ApiStack(app, 'ChipwalkApi', { env, domainName, description: 'Chipwalk leaderboard API: HTTP API + Lambda + DynamoDB' });
-new GithubStack(app, 'ChipwalkGithub', { env, repo: app.node.tryGetContext('githubRepo'), description: 'Chipwalk GitHub Actions deploy role (OIDC)' });
+new GithubStack(app, 'ChipwalkGithub', { env, subjectPrefix: app.node.tryGetContext('githubSubjectPrefix'), description: 'Chipwalk GitHub Actions deploy role (OIDC)' });

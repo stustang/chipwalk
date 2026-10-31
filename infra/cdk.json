@@ -2,6 +2,6 @@
   "app": "node bin/app.js",
   "context": {
     "domainName": "chipwalk.com",
-    "githubRepo": "stustang/chipwalk"
+    "githubSubjectPrefix": "repo:stustang@23318351/chipwalk@1441038177"
   }
 }

@@ -13,12 +13,13 @@ class GithubStack extends Stack {
     });
     const role = new iam.Role(this, 'DeployRole', {
       roleName: 'chipwalk-github-deploy',
-      description: `GitHub Actions deploys for ${props.repo} (main branch only)`,
+      description: 'GitHub Actions deploys for stustang/chipwalk (main branch only)',
       maxSessionDuration: Duration.hours(1),
       assumedBy: new iam.WebIdentityPrincipal(provider.openIdConnectProviderArn, {
         StringEquals: {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          'token.actions.githubusercontent.com:sub': `repo:${props.repo}:ref:refs/heads/main`,
+          // GitHub's immutable subject format (owner and repo IDs), so a renamed or recreated repo can't reuse the role.
+          'token.actions.githubusercontent.com:sub': `${props.subjectPrefix}:ref:refs/heads/main`,
         },
       }),
     });
