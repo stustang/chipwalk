@@ -98,7 +98,7 @@ button:hover { border-color: var(--ink); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
 kbd { font: 500 11px var(--mono); color: var(--muted); }
 .linkbtn {
-  font: 600 12px var(--display); color: var(--ink); text-decoration: none;
+  font: 600 12px var(--display); color: var(--ink); text-decoration: none; display: inline-flex; align-items: center;
   border: 1px solid var(--exit-off); border-radius: 999px; padding: 7px 14px;
 }
 .linkbtn:hover { border-color: var(--ink); }
@@ -175,6 +175,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   <button id="restart" type="button">Restart <kbd>R</kbd></button>
   <button id="sound" type="button">Sound on <kbd>M</kbd></button>
   <button id="menu" type="button">Worlds <kbd>Esc</kbd></button>
+  <a id="lblink" class="linkbtn" href="https://chipwalk.com/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
   <button id="share" type="button">Share</button>
   <button id="like" type="button">♥ Like</button>
 </footer>
@@ -266,6 +267,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   function hud() {
     if (!L) return;
+    $('lblink').href = `${LEADERBOARD_PAGE}#world-${L.world + 1}`;
     const w = WORLDS[L.world];
     $('where').innerHTML = `World ${L.world + 1} <b>${w.name}</b> · ${L.level + 1}/${w.levels.length}`;
     $('dots').innerHTML = w.levels.map((_, i) => {
