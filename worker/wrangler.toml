@@ -1,8 +1,0 @@
-name = "chipwalk-scores"
-main = "src/index.js"
-compatibility_date = "2026-10-01"
-
-# Create the store with `npx wrangler kv namespace create SCORES` and paste the id it prints.
-[[kv_namespaces]]
-binding = "SCORES"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

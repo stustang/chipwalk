@@ -20,7 +20,9 @@ Progress saves at the end of each 10-puzzle world. Leaving mid-world means start
 
 - `site/`: everything that goes online. `index.html` (the game), `engine.js` (move rules and solver, shared with the generator and score server) and `levels.js` (generated, don't edit by hand).
 - `levels.json`: the same level set for the score server. Generated.
-- `infra/`: AWS hosting as code (CDK): S3 + CloudFront + HTTPS certificate + Route 53 records for chipwalk.com.
+- `site/leaderboard.html`: the public leaderboard page (chipwalk.com/leaderboard).
+- `api/`: the score API. `src/scores.js` is the logic, `src/lambda.js` the AWS entry point, `test.js` the tests (`npm test`).
+- `infra/`: AWS infrastructure as code (CDK). See below.
 - `worker/`: optional online score server (Cloudflare Worker). It replays every submitted solution to reject fake scores.
 - `tools/generate.js`: builds `levels.js`. Run `node tools/generate.js [seed]`.
 
@@ -41,13 +43,18 @@ To add a world, add an entry to `WORLDS` in `tools/generate.js`, run `node tools
 
 ## Deploy to AWS
 
-One-time setup: sign the AWS CLI in (`aws login`), then:
+Everything runs in `us-east-1` and is defined with AWS CDK in `infra/`:
+
+- `ChipwalkSite`: chipwalk.com. Private S3 bucket behind CloudFront, HTTPS certificate, Route 53 records, clean URLs (`/leaderboard`).
+- `ChipwalkApi`: api.chipwalk.com. HTTP API -> Lambda (`api/`, replays every submitted run) -> DynamoDB, rate-limited, callable only from chipwalk.com.
+- `ChipwalkGithub`: a role GitHub Actions assumes through OIDC (no stored keys), limited to the `main` branch of this repo.
+
+**Automatic:** every push to `main` runs the API tests and deploys all stacks (`.github/workflows/deploy.yml`). The workflow reads the role from the repo variable `AWS_DEPLOY_ROLE_ARN`.
+
+**By hand**, after signing the AWS CLI in (`aws login`):
 
 ```sh
-cd infra
 npm install
-npx cdk bootstrap     # once per AWS account/region
-npx cdk deploy        # creates or updates the site and uploads site/
+npm test
+npm run deploy -- --require-approval never
 ```
-
-Each `cdk deploy` uploads `site/` and clears the CloudFront cache, so changes are live within a minute or two.

@@ -79,6 +79,12 @@ button {
 button:hover { border-color: var(--ink); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
 kbd { font: 500 11px var(--mono); color: var(--muted); }
+.linkbtn {
+  font: 600 12px var(--display); color: var(--ink); text-decoration: none;
+  border: 1px solid var(--exit-off); border-radius: 999px; padding: 7px 14px;
+}
+.linkbtn:hover { border-color: var(--ink); }
+.card a:not(.linkbtn) { color: var(--ink); }
 
 .overlay {
   position: absolute; inset: 0; display: grid; justify-items: center; align-items: safe center;
@@ -160,8 +166,9 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   // Checkpoint codes unlock a world on any machine. World 1 is always open.
   const CODES = ['', 'KITE', 'MOSS', 'TIDE', 'FERN', 'COIN', 'LAMP', 'REED', 'OPAL', 'WREN'];
   const SAVE_KEY = 'chipwalk/v1';
-  // Online scoreboard (see worker/README.md). Leave empty to keep scores on this computer only.
-  const LEADERBOARD_URL = '';
+  // Online scoreboard (api/ in the repo). Leave empty to keep scores on this computer only.
+  const LEADERBOARD_URL = 'https://api.chipwalk.com';
+  const LEADERBOARD_PAGE = 'https://chipwalk.com/leaderboard';
   const HASHES = WORLDS.map((w) => PM.worldHash(w.levels));
 
   // ---------- save (checkpoints only: leaving mid-world restarts that world) ----------
@@ -424,7 +431,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       : '<tr class="empty"><td colspan="4">No scores yet. Finish this world to set one.</td></tr>';
     el.innerHTML = `<table class="board" aria-label="High scores">
         <thead><tr><td></td><td class="name"></td><td>moves</td><td>retries</td></tr></thead><tbody>${rows}</tbody></table>
-      <p>${online ? 'Online top 10' : 'Top 10 on this computer'}. Retries are restarts plus undos.${note ? ' ' + note : ''}</p>`;
+      <p>${online ? `Online top 10. <a href="${LEADERBOARD_PAGE}#world-${(L ? L.world : 0) + 1}" target="_blank" rel="noopener">See every world</a>.` : 'Top 10 on this computer'}. Retries are restarts plus undos.${note ? ' ' + note : ''}</p>`;
   }
 
   function scoresView(w = 0) {
@@ -458,7 +465,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       <div class="worlds">${btns}</div>
       <form class="code" id="codeform"><input id="codein" maxlength="6" placeholder="Checkpoint code" aria-label="Checkpoint code" autocomplete="off"><button type="submit">Use</button></form>
       <div class="msg" id="codemsg"></div>
-      <button type="button" id="hiscores">High scores</button>`);
+      <div class="row"><button type="button" id="hiscores">High scores</button><a class="linkbtn" href="${LEADERBOARD_PAGE}" target="_blank" rel="noopener">Full leaderboard</a></div>`);
     document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => startWorld(+b.dataset.w)));
     $('hiscores').onclick = () => scoresView(Math.min(save.unlocked, WORLDS.length - 1));
     $('codeform').onsubmit = (e) => {

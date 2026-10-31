@@ -32,7 +32,7 @@ class SiteStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
 
-    // www.chipwalk.com -> chipwalk.com, keeping the path.
+    // www.chipwalk.com -> chipwalk.com (keeping the path), and clean URLs for pages.
     const redirectWww = new cloudfront.Function(this, 'RedirectWww', {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(`
@@ -41,6 +41,12 @@ function handler(event) {
   var host = request.headers.host && request.headers.host.value;
   if (host === '${www}') {
     return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: 'https://${domain}' + request.uri } } };
+  }
+  // Clean URLs: /leaderboard serves leaderboard.html.
+  var uri = request.uri;
+  if (uri.length > 1 && uri.indexOf('.') === -1) {
+    if (uri.charAt(uri.length - 1) === '/') uri = uri.slice(0, -1);
+    request.uri = uri + '.html';
   }
   return request;
 }`),

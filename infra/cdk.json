@@ -1,6 +1,7 @@
 {
   "app": "node bin/app.js",
   "context": {
-    "domainName": "chipwalk.com"
+    "domainName": "chipwalk.com",
+    "githubRepo": "stustang/chipwalk"
   }
 }

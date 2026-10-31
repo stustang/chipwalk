@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chipwalk Leaderboard</title>
+<meta name="description" content="Top 10 players in every world of Chipwalk, a small puzzle game for short breaks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow column — brand bar, world picker, the board. Same tokens as the game. */
+:root {
+  --bg: #e8ebf0; --panel: #ffffff; --ink: #222731; --muted: #6b7384; --line: #dde1e8;
+  --player: #ff6a4d; --chip: #e9a531; --exit-off: #b8bfcc;
+  --display: "Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #101217; --panel: #1b1e26; --ink: #e7e9ee; --muted: #8e96a6; --line: #2a2f39; --player: #ff7a5e; --chip: #f0b445; --exit-off: #4a5262; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #101217; --panel: #1b1e26; --ink: #e7e9ee; --muted: #8e96a6; --line: #2a2f39; --player: #ff7a5e; --chip: #f0b445; --exit-off: #4a5262; color-scheme: dark; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--display);
+  padding-inline: 16px; -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 20px 48px; display: flex; flex-direction: column; gap: 20px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.play {
+  font: 600 12px var(--display); color: var(--bg); background: var(--ink); text-decoration: none;
+  border-radius: 999px; padding: 8px 16px;
+}
+h1 { font-size: 32px; letter-spacing: -0.03em; margin: 8px 0 0; line-height: 1.1; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 52ch; }
+.worlds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.worlds button {
+  font: 600 12px var(--display); color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px solid var(--exit-off); border-radius: 12px; padding: 8px 4px; display: flex; flex-direction: column; gap: 2px; align-items: center;
+}
+.worlds button span { font: 500 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.worlds button:hover { border-color: var(--ink); }
+.worlds button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.worlds button[aria-pressed="true"] span { color: var(--bg); opacity: .7; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
+.card { background: var(--panel); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.card h2 { margin: 0; font-size: 18px; letter-spacing: -0.02em; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card h2 small { font: 500 12px var(--mono); color: var(--muted); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
+th { text-align: right; font: 600 10px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 0 8px 8px; }
+td { text-align: right; padding: 9px 8px; border-top: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; width: 2ch; }
+th.name, td.name { text-align: left; }
+td.name { color: var(--ink); letter-spacing: .25em; }
+td.moves { color: var(--ink); }
+tr.first td.name, tr.first td:first-child { color: var(--player); }
+.par { color: var(--chip); }
+.empty, .error { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; padding-block: 12px; }
+.error button { font: 600 12px var(--display); color: var(--ink); background: transparent; border: 1px solid var(--exit-off); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin-left: 6px; }
+.note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
+@media (max-width: 420px) { .worlds button span { display: none; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Chipwalk</a>
+    <a class="play" href="/">Play</a>
+  </header>
+  <div>
+    <h1>Leaderboard</h1>
+    <p class="sub">The top 10 in each world, ranked by fewest total moves. Fewer restarts and undos break ties. Every score is checked by replaying its moves.</p>
+  </div>
+  <nav class="worlds" id="worlds" aria-label="Choose a world"></nav>
+  <section class="card" aria-live="polite">
+    <h2><span id="title"></span><small id="par"></small></h2>
+    <div id="board"></div>
+  </section>
+  <p class="note">Finish a world in the game with a top 10 total and you can add your initials.</p>
+</div>
+<script src="levels.js"></script>
+<script>
+(function () {
+  const API = 'https://api.chipwalk.com';
+  const WORLDS = window.CHIPWALK_WORLDS;
+  const $ = (id) => document.getElementById(id);
+  let current = 0, request = 0;
+
+  const fromHash = () => {
+    const m = /^#world-(\d+)$/.exec(location.hash);
+    const n = m ? Number(m[1]) - 1 : 0;
+    return n >= 0 && n < WORLDS.length ? n : 0;
+  };
+  const ago = (t) => {
+    const s = Math.max(1, Math.round((Date.now() - t) / 1000));
+    for (const [n, unit] of [[86400 * 365, 'year'], [86400 * 30, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']]) {
+      if (s >= n) { const v = Math.floor(s / n); return `${v} ${unit}${v > 1 ? 's' : ''} ago`; }
+    }
+    return 'just now';
+  };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  $('worlds').innerHTML = WORLDS.map((w, i) =>
+    `<button type="button" data-w="${i}" aria-label="World ${i + 1}, ${w.name}">${i + 1}<span>${w.name}</span></button>`).join('');
+  $('worlds').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-w]');
+    if (b) location.hash = `world-${Number(b.dataset.w) + 1}`;
+  });
+
+  async function show(w) {
+    current = w;
+    const mine = ++request;
+    const world = WORLDS[w], par = world.levels.reduce((a, l) => a + l.par, 0);
+    document.querySelectorAll('[data-w]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.w) === w)));
+    $('title').textContent = `World ${w + 1} · ${world.name}`;
+    $('par').textContent = `par ${par}`;
+    $('board').innerHTML = '<p class="empty">Loading scores…</p>';
+    try {
+      const r = await fetch(`${API}/scores?world=${w}`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      const { board } = await r.json();
+      if (mine !== request) return;
+      if (!board.length) {
+        $('board').innerHTML = `<p class="empty">No scores yet for ${esc(world.name)}. Finish the world in the game to claim the top spot.</p>`;
+        return;
+      }
+      $('board').innerHTML = `<div class="scroll"><table>
+        <thead><tr><th>#</th><th class="name">Player</th><th>Moves</th><th>Over par</th><th>Retries</th><th class="hide-sm">When</th></tr></thead>
+        <tbody>${board.map((e, i) => `<tr class="${i === 0 ? 'first' : ''}">
+          <td>${i + 1}</td><td class="name">${esc(e.name)}</td><td class="moves">${e.moves}</td>
+          <td>${e.moves - par <= 0 ? '<span class="par">at par</span>' : '+' + (e.moves - par)}</td>
+          <td>${e.restarts + e.undos}</td><td class="hide-sm">${ago(e.at)}</td></tr>`).join('')}</tbody></table></div>`;
+    } catch (e) {
+      if (mine !== request) return;
+      $('board').innerHTML = '<p class="error">The scoreboard could not be reached. Check your connection.<button type="button" id="retry">Try again</button></p>';
+      $('retry').onclick = () => show(current);
+    }
+  }
+
+  window.addEventListener('hashchange', () => show(fromHash()));
+  show(fromHash());
+})();
+</script>
+</body>
+</html>
