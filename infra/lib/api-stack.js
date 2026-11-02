@@ -10,6 +10,11 @@ const { HttpLambdaIntegration } = require('aws-cdk-lib/aws-apigatewayv2-integrat
 const acm = require('aws-cdk-lib/aws-certificatemanager');
 const route53 = require('aws-cdk-lib/aws-route53');
 const targets = require('aws-cdk-lib/aws-route53-targets');
+const cloudwatch = require('aws-cdk-lib/aws-cloudwatch');
+const cwActions = require('aws-cdk-lib/aws-cloudwatch-actions');
+const sns = require('aws-cdk-lib/aws-sns');
+const subs = require('aws-cdk-lib/aws-sns-subscriptions');
+const budgets = require('aws-cdk-lib/aws-budgets');
 
 const REPO_ROOT = path.join(__dirname, '..', '..');
 
@@ -71,6 +76,42 @@ class ApiStack extends Stack {
     const target = route53.RecordTarget.fromAlias(new targets.ApiGatewayv2DomainProperties(domainName.regionalDomainName, domainName.regionalHostedZoneId));
     new route53.ARecord(this, 'ApiA', { zone, recordName: apiDomain, target });
     new route53.AaaaRecord(this, 'ApiAaaa', { zone, recordName: apiDomain, target });
+
+    // Alerts by email: API errors, and a monthly budget for resources tagged project=chipwalk.
+    // Skipped until an address is set as `alertEmail` in cdk.json.
+    if (props.alertEmail) {
+      const topic = new sns.Topic(this, 'Alerts', { displayName: 'Chipwalk alerts' });
+      topic.addSubscription(new subs.EmailSubscription(props.alertEmail));
+      const notify = new cwActions.SnsAction(topic);
+      const alarm = (id, metric, description) => {
+        const a = new cloudwatch.Alarm(this, id, {
+          metric, threshold: 1, evaluationPeriods: 1, alarmDescription: description,
+          comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+          treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+        });
+        a.addAlarmAction(notify);
+        a.addOkAction(notify);
+      };
+      alarm('FunctionErrors', fn.metricErrors({ period: Duration.minutes(5), statistic: 'Sum' }),
+        'The Chipwalk score function threw errors in the last 5 minutes.');
+      alarm('Api5xx', api.metricServerError({ period: Duration.minutes(5), statistic: 'Sum' }),
+        'api.chipwalk.com returned server errors in the last 5 minutes.');
+      new budgets.CfnBudget(this, 'MonthlyBudget', {
+        budget: {
+          budgetName: 'chipwalk-monthly',
+          budgetType: 'COST',
+          timeUnit: 'MONTHLY',
+          budgetLimit: { amount: props.monthlyBudgetUsd || 10, unit: 'USD' },
+          costFilters: { TagKeyValue: ['user:project$chipwalk'] },
+        },
+        notificationsWithSubscribers: [
+          { notification: { notificationType: 'ACTUAL', comparisonOperator: 'GREATER_THAN', threshold: 80, thresholdType: 'PERCENTAGE' },
+            subscribers: [{ subscriptionType: 'EMAIL', address: props.alertEmail }] },
+          { notification: { notificationType: 'FORECASTED', comparisonOperator: 'GREATER_THAN', threshold: 100, thresholdType: 'PERCENTAGE' },
+            subscribers: [{ subscriptionType: 'EMAIL', address: props.alertEmail }] },
+        ],
+      });
+    }
 
     new CfnOutput(this, 'ApiUrl', { value: `https://${apiDomain}` });
     new CfnOutput(this, 'TableName', { value: table.tableName });

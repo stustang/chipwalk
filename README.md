@@ -22,7 +22,8 @@ Progress saves at the end of each 10-puzzle world. Leaving mid-world means start
 - `levels.json`: the same level set for the score server. Generated.
 - `site/leaderboard.html`: the public leaderboard page (chipwalk.com/leaderboard).
 - `site/social.js`: share dialog (LinkedIn, X, Facebook, Reddit, Bluesky, WhatsApp, email, copy link, native share), the like counter, and `track()`, which forwards gameplay and share events to Google Analytics when it is installed. Share buttons are plain links, so no third-party scripts load.
-- `site/og.png`, `favicon.svg`, `apple-touch-icon.png`: link preview image and icons.
+- `site/og.png`, `favicon.svg`, `apple-touch-icon.png`, `icon-*.png`, `manifest.webmanifest`: link preview image, icons and the web app manifest (Add to Home Screen).
+- `launch/`: launch assets such as the demo GIF. Not deployed.
 - `api/`: the score and likes API. Likes are capped per network per day; IP addresses are only stored as hashes with a secret salt.
 - `api/` files: `src/scores.js` is the logic, `src/lambda.js` the AWS entry point, `test.js` the tests (`npm test`).
 - `infra/`: AWS infrastructure as code (CDK). See below.
@@ -50,6 +51,8 @@ Everything runs in `us-east-1` and is defined with AWS CDK in `infra/`:
 - `ChipwalkSite`: chipwalk.com. Private S3 bucket behind CloudFront, HTTPS certificate, Route 53 records, clean URLs (`/leaderboard`).
 - `ChipwalkApi`: api.chipwalk.com. HTTP API -> Lambda (`api/`, replays every submitted run) -> DynamoDB, rate-limited, callable only from chipwalk.com.
 - `ChipwalkGithub`: a role GitHub Actions assumes through OIDC (no stored keys), limited to the `main` branch of this repo.
+
+**Alerts:** set `alertEmail` in `infra/cdk.json` to get emails for API errors and a monthly budget (default $10) covering resources tagged `project=chipwalk`. The tag must be activated once under Billing → Cost allocation tags for the budget to see it.
 
 **Automatic:** every push to `main` runs the API tests and deploys all stacks (`.github/workflows/deploy.yml`). The workflow reads the role from the repo variable `AWS_DEPLOY_ROLE_ARN`.
 

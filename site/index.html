@@ -6,7 +6,13 @@
 <title>Chipwalk</title>
 <meta name="description" content="Chipwalk: 100 small grid puzzles for short breaks. Push blocks, fill holes, slide on ice and outwit your mirrored twin. Free, no sign-up.">
 <link rel="canonical" href="https://chipwalk.com/">
-<meta name="theme-color" content="#101217">
+<meta name="theme-color" content="#e8ebf0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chipwalk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
@@ -71,9 +77,12 @@ body {
   padding-inline: 16px; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center;
   -webkit-font-smoothing: antialiased; user-select: none;
+  -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
+button, a, input { touch-action: manipulation; }
 .top, .foot { width: 100%; max-width: 720px; display: flex; align-items: center; gap: 16px; }
-.top { padding-block: 20px 12px; justify-content: space-between; flex-wrap: wrap; }
+.top { padding-block: calc(20px + env(safe-area-inset-top, 0px)) 12px; justify-content: space-between; flex-wrap: wrap; }
 .brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 .where { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
 .where b { color: var(--ink); font-weight: 600; }
@@ -88,7 +97,7 @@ body {
 canvas { display: block; touch-action: none; }
 .hint { min-height: 20px; font-size: 13px; color: var(--muted); text-align: center; max-width: 52ch; text-wrap: balance; padding-block: 8px 0; }
 .hint.warn { color: var(--player); font-weight: 600; }
-.foot { padding-block: 12px 20px; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.foot { padding-block: 12px calc(20px + env(safe-area-inset-bottom, 0px)); justify-content: center; flex-wrap: wrap; gap: 8px; }
 button {
   font: 600 12px var(--display); color: var(--ink); background: transparent;
   border: 1px solid var(--exit-off); border-radius: 999px; padding: 7px 14px; cursor: pointer;
@@ -153,6 +162,33 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 .tabs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 @media (max-width: 520px) { .foot kbd { display: none; } }
+
+/* Touch controls: a pad with Undo and Restart beside the arrows, only on touch screens. */
+.pad { display: none; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 56px); gap: 8px; justify-content: center; padding-top: 10px; }
+.pad button { justify-content: center; padding: 0; border-radius: 16px; font-size: 12px; }
+.pad .arrow { background: var(--panel); border-color: transparent; }
+.pad .arrow:active { background: var(--exit-off); }
+.pad svg { width: 22px; height: 22px; stroke: var(--ink); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) {
+  .pad { display: grid; }
+  .foot #undo, .foot #restart { display: none; }
+  kbd { display: none; }
+  .worlds kbd { display: inline; } /* world status, not a key hint */
+}
+
+/* Phones: two-line header, tighter spacing, two-column world list. */
+@media (max-width: 600px) {
+  body { padding-inline: 12px; }
+  .top { padding-block: calc(12px + env(safe-area-inset-top, 0px)) 6px; row-gap: 6px; }
+  .top .count { order: 2; }
+  .top .where { order: 3; flex-basis: 100%; justify-content: space-between; }
+  .foot { padding-block: 8px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .foot button, .foot .linkbtn { padding: 6px 11px; }
+  .card { padding: 22px 18px 18px; }
+  .worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .worlds button { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; font-size: 12px; text-align: left; }
+  .worlds button kbd { display: block; font-size: 10px; }
+}
 @media (prefers-reduced-motion: reduce) { .overlay { backdrop-filter: none; } }
 </style>
 </head>
@@ -169,6 +205,14 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 </main>
 <div class="hint" id="hint"></div>
+<div class="pad" id="pad" aria-label="Move controls">
+  <button type="button" id="padUndo">Undo</button>
+  <button type="button" class="arrow" data-dir="up" aria-label="Move up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button type="button" id="padRestart">Restart</button>
+  <button type="button" class="arrow" data-dir="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button type="button" class="arrow" data-dir="down" aria-label="Move down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button type="button" class="arrow" data-dir="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
 
 <footer class="foot">
   <button id="undo" type="button">Undo <kbd>Z</kbd></button>
@@ -285,8 +329,9 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (mode !== 'play') return;
     const r = PM.step(L, state, dir);
     // A held-down key never carries you into a hole; falling takes a fresh press.
-    if (!r || (r.state.fell && repeat)) { sfx.bump(); nudge(dir); return; }
+    if (!r || (r.state.fell && repeat)) { sfx.bump(); buzz(25); nudge(dir); return; }
     history.push(state); state = r.state; moves++; dirs.push(dir);
+    buzz(r.ev.push || r.ev.fell ? 18 : 8);
     const ev = r.ev;
     const a = anim = { from: history[history.length - 1].p, path: ev.path, push: ev.push, fill: ev.fill, t0: performance.now(), dur: 70 + 45 * (ev.path.length - 1) + (ev.fell ? 260 : 0), ev };
     // Game logic settles on a timer too, so it never waits on animation frames (paused in background tabs).
@@ -304,7 +349,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   function fellIn() {
     mode = 'fell'; queue.length = 0;
     const twinFell = state.q >= 0 && openHoleAt(state.q);
-    setHint(`${twinFell ? 'Your twin fell' : 'You fell'} in. Press Z to undo or R to restart.`, true);
+    setHint(`${twinFell ? 'Your twin fell' : 'You fell'} in. ${touchScreen ? 'Tap Undo or Restart.' : 'Press Z to undo or R to restart.'}`, true);
     draw();
   }
 
@@ -321,6 +366,14 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   let bump = null;
   function nudge(dir) { bump = { dir, t0: performance.now() }; loop(); }
+
+  // Keys, the touch pad and swipes all come through here: moves during an animation are queued.
+  function press(dir, repeat = false) {
+    if (anim && queue.length < 2) queue.push({ dir, repeat }); else if (!anim) move(dir, repeat);
+  }
+  // A light tap of vibration on Android (iPhones don't allow vibration from web pages).
+  const touchScreen = matchMedia('(pointer: coarse)').matches;
+  const buzz = (ms) => { if (touchScreen && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
 
   function settle() {
     finishAnim();
@@ -531,10 +584,25 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (k === 'r' || k === 'R') { e.preventDefault(); return restart(); }
     if (KEYS[k]) {
       e.preventDefault();
-      if (anim && queue.length < 2) queue.push({ dir: KEYS[k], repeat: e.repeat }); else if (!anim) move(KEYS[k], e.repeat);
+      press(KEYS[k], e.repeat);
     }
   });
   $('undo').onclick = undo;
+  $('padUndo').onclick = undo;
+  $('padRestart').onclick = () => restart();
+  // Arrows act on touch-down for snappy play; holding one repeats like a held key.
+  let holdTimer = null;
+  const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdTimer); holdTimer = null; };
+  document.querySelectorAll('.pad .arrow').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); stopHold();
+      const dir = b.dataset.dir;
+      press(dir);
+      holdTimer = setTimeout(() => { holdTimer = setInterval(() => press(dir, true), 140); }, 320);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, stopHold));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
   $('restart').onclick = restart;
   $('menu').onclick = menu;
   if (social) {
@@ -549,7 +617,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (!touch) return;
     const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
   });
 
   // ---------- rendering ----------
