@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chipwalk Privacy</title>
+<meta name="description" content="What Chipwalk collects, why, and how to turn analytics off.">
+<link rel="canonical" href="https://chipwalk.com/privacy">
+<meta name="theme-color" content="#e8ebf0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column under the brand bar. Same tokens as the game. */
+:root {
+  --bg: #e8ebf0; --panel: #ffffff; --ink: #222731; --muted: #6b7384; --line: #dde1e8;
+  --player: #ff6a4d; --exit-off: #b8bfcc;
+  --display: "Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #101217; --panel: #1b1e26; --ink: #e7e9ee; --muted: #8e96a6; --line: #2a2f39; --player: #ff7a5e; --exit-off: #4a5262; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #101217; --panel: #1b1e26; --ink: #e7e9ee; --muted: #8e96a6; --line: #2a2f39; --player: #ff7a5e; --exit-off: #4a5262; color-scheme: dark; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--display); padding-inline: 16px; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 640px; margin: 0 auto; padding-block: calc(20px + env(safe-area-inset-top, 0px)) 56px; display: flex; flex-direction: column; gap: 22px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.play { font: 600 12px var(--display); color: var(--bg); background: var(--ink); text-decoration: none; border-radius: 999px; padding: 8px 16px; }
+h1 { font-size: 32px; letter-spacing: -0.03em; margin: 8px 0 0; line-height: 1.1; }
+.updated { font: 500 12px var(--mono); color: var(--muted); margin: 6px 0 0; }
+h2 { font-size: 17px; letter-spacing: -0.01em; margin: 0 0 6px; }
+section { display: flex; flex-direction: column; gap: 8px; }
+p, li { font-size: 15px; line-height: 1.65; color: var(--muted); margin: 0; max-width: 65ch; }
+ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+strong { color: var(--ink); font-weight: 600; }
+code { font: 500 13px var(--mono); color: var(--ink); }
+a { color: var(--ink); }
+.control { background: var(--panel); border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.control p { flex: 1 1 260px; }
+.control button { font: 600 13px var(--display); color: var(--ink); background: transparent; cursor: pointer; border: 1px solid var(--exit-off); border-radius: 999px; padding: 9px 16px; }
+.control button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Chipwalk</a>
+    <a class="play" href="/">Play</a>
+  </header>
+
+  <div>
+    <h1>Privacy</h1>
+    <p class="updated">Last updated 2 November 2026</p>
+  </div>
+
+  <p>Chipwalk is a free puzzle game. There are no accounts, no ads, and nothing is sold. This page lists everything the site stores and why.</p>
+
+  <div class="control">
+    <p><strong>Analytics on this device:</strong> <span id="state">loading…</span></p>
+    <div><button type="button" id="on" aria-pressed="false">On</button> <button type="button" id="off" aria-pressed="false">Off</button></div>
+  </div>
+
+  <section>
+    <h2>Analytics (Google Analytics)</h2>
+    <p>Chipwalk uses Google Analytics to understand how the game is played, for example which puzzles people finish and where they give up. It records:</p>
+    <ul>
+      <li>pages viewed, approximate location (country or city), device type, browser and how you arrived</li>
+      <li>game events: starting a world, finishing a level or world (with move counts), submitting a score, and using the share or like buttons</li>
+    </ul>
+    <p>Google Analytics sets cookies named <code>_ga</code> and <code>_ga_*</code>. In the EU, UK and Switzerland these stay off unless you choose Allow; elsewhere they are on unless you turn them off above. Advertising features are switched off everywhere. Google processes this data under its <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy policy</a>, and analytics data is kept for 14 months.</p>
+  </section>
+
+  <section>
+    <h2>Leaderboard</h2>
+    <p>If you finish a world with a top 10 score and choose to save it, the leaderboard stores the <strong>three initials you type</strong>, your move count, restarts, undos and the time. These are shown publicly. To check scores are genuine, your moves are replayed on the server; they are not kept afterwards.</p>
+  </section>
+
+  <section>
+    <h2>Likes</h2>
+    <p>Your browser remembers that you liked the game so you cannot like it twice. To stop automated likes, the server keeps a count per network for one day. Your IP address is never stored: it is turned into a one-way code with a secret key, and that code is deleted within two days.</p>
+  </section>
+
+  <section>
+    <h2>Stored on your device</h2>
+    <p>Your progress (unlocked worlds and best scores), sound setting, last initials, whether you liked the game, and your analytics choice are saved in your browser's local storage. They never leave your device unless you submit a score. Clearing your browser data removes them.</p>
+  </section>
+
+  <section>
+    <h2>Hosting</h2>
+    <p>The site runs on Amazon Web Services in the United States. Leaderboard scores and the like count are stored there. Fonts load from Google Fonts.</p>
+  </section>
+
+  <section>
+    <h2>Children</h2>
+    <p>Chipwalk is suitable for all ages and does not knowingly collect personal information from children beyond what is described here.</p>
+  </section>
+
+  <section>
+    <h2>Who runs Chipwalk</h2>
+    <p>Chipwalk is an independent project. For questions about privacy, or to ask for a leaderboard entry to be removed, email <a href="mailto:chipwalk.game@gmail.com">chipwalk.game@gmail.com</a>.</p>
+  </section>
+
+  <section>
+    <h2>Changes</h2>
+    <p>If this page changes, the date at the top will change with it.</p>
+  </section>
+</div>
+<script src="social.js"></script>
+<script>
+(function () {
+  const S = window.ChipwalkSocial;
+  const label = { granted: 'on', denied: 'off', default: 'on by default (off by default in the EU, UK and Switzerland)' };
+  const render = () => {
+    const c = S ? S.consent() : 'default';
+    document.getElementById('state').textContent = label[c];
+    document.getElementById('on').setAttribute('aria-pressed', String(c === 'granted'));
+    document.getElementById('off').setAttribute('aria-pressed', String(c === 'denied'));
+  };
+  document.getElementById('on').onclick = () => { if (S) S.setConsent('granted'); render(); };
+  document.getElementById('off').onclick = () => { if (S) S.setConsent('denied'); render(); };
+  render();
+})();
+</script>
+</body>
+</html>

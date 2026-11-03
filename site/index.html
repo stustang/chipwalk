@@ -555,7 +555,8 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       <div class="worlds">${btns}</div>
       <form class="code" id="codeform"><input id="codein" maxlength="6" placeholder="Checkpoint code" aria-label="Checkpoint code" autocomplete="off"><button type="submit">Use</button></form>
       <div class="msg" id="codemsg"></div>
-      <div class="row"><button type="button" id="hiscores">High scores</button><a class="linkbtn" href="${LEADERBOARD_PAGE}" target="_blank" rel="noopener">Full leaderboard</a></div>`);
+      <div class="row"><button type="button" id="hiscores">High scores</button><a class="linkbtn" href="${LEADERBOARD_PAGE}" target="_blank" rel="noopener">Full leaderboard</a></div>
+      <p><a href="https://chipwalk.com/privacy" target="_blank" rel="noopener">Privacy</a></p>`);
     document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => startWorld(+b.dataset.w)));
     $('hiscores').onclick = () => scoresView(Math.min(save.unlocked, WORLDS.length - 1));
     $('codeform').onsubmit = (e) => {

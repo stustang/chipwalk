@@ -1,10 +1,42 @@
-// Sharing, likes and the analytics hook, shared by the game and the leaderboard page.
-// Share buttons are plain links to each network's share page: no third-party scripts or trackers.
+// Sharing, likes and analytics, shared by the game, the leaderboard and the privacy page.
+// Share buttons are plain links to each network's share page: no social-network scripts load.
 (function () {
   const API = 'https://api.chipwalk.com';
   const SITE = 'https://chipwalk.com';
   const LIKED_KEY = 'chipwalk/liked';
+  const CONSENT_KEY = 'chipwalk/consent';
+  const GA_ID = 'G-JXJQ8SHWJE';
   const enc = encodeURIComponent;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  // ---- Google Analytics with Consent Mode ----
+  // Only on the live site, so local copies and tests never send data. Analytics cookies start off
+  // in the EU, UK and Switzerland until the visitor allows them, and on elsewhere unless turned off.
+  // Advertising features stay off everywhere.
+  const EUROPE = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU',
+    'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH'];
+  const live = location.hostname === 'chipwalk.com';
+  const choice = get(CONSENT_KEY); // 'granted' | 'denied' | null
+  if (live) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    const ads = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+    gtag('consent', 'default', { ...ads, analytics_storage: 'denied', region: EUROPE, wait_for_update: 500 });
+    gtag('consent', 'default', { ...ads, analytics_storage: 'granted' });
+    if (choice) gtag('consent', 'update', { analytics_storage: choice });
+    gtag('js', new Date());
+    gtag('config', GA_ID);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+    document.head.appendChild(tag);
+  }
+  function setConsent(value) {
+    set(CONSENT_KEY, value);
+    if (typeof window.gtag === 'function') window.gtag('consent', 'update', { analytics_storage: value });
+  }
+  const consent = () => get(CONSENT_KEY) || 'default';
 
   // Every share and like click goes through here; Google Analytics hooks in via window.gtag.
   function track(name, params) {
@@ -38,6 +70,17 @@
 .cw-share .cw-row > * { flex: 1; }
 .cw-share .cw-msg { min-height: 16px; font-size: 12px; color: var(--muted); margin: 0; }
 .cw-like[aria-pressed="true"] { color: var(--player); border-color: var(--player); }
+.cw-consent { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: min(560px, calc(100vw - 24px)); box-sizing: border-box; z-index: 50;
+  background: var(--panel); color: var(--ink); border-radius: 14px; padding: 12px 14px;
+  box-shadow: 0 8px 30px rgb(10 12 16 / .3); display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  font: 400 12px/1.5 var(--display); }
+.cw-consent p { margin: 0; flex: 1 1 240px; color: var(--muted); }
+.cw-consent a { color: var(--ink); }
+.cw-consent .cw-row { display: flex; gap: 6px; }
+.cw-consent button { font: 600 12px var(--display); color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px solid var(--exit-off); border-radius: 999px; padding: 7px 14px; }
+.cw-consent button.cw-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 `;
   const style = document.createElement('style');
   style.textContent = css;
@@ -115,5 +158,23 @@
     });
   }
 
-  window.ChipwalkSocial = { share, isOpen, bindLike, track, SITE };
+  // Ask European visitors (judged by time zone) once; everyone can change it on the privacy page.
+  function consentBanner() {
+    if (!live || get(CONSENT_KEY)) return;
+    let tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    if (!/^(Europe|Atlantic\/(Reykjavik|Canary|Madeira|Faroe))\//.test(tz)) return;
+    const bar = document.createElement('div');
+    bar.className = 'cw-consent';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Analytics choice');
+    bar.innerHTML = `<p>Chipwalk uses Google Analytics to see which puzzles people play. No ads, no selling data. <a href="/privacy">Privacy</a></p>
+      <div class="cw-row"><button type="button" data-no>No thanks</button><button type="button" class="cw-primary" data-yes>Allow</button></div>`;
+    bar.querySelector('[data-yes]').onclick = () => { setConsent('granted'); bar.remove(); };
+    bar.querySelector('[data-no]').onclick = () => { setConsent('denied'); bar.remove(); };
+    document.body.appendChild(bar);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', consentBanner); else consentBanner();
+
+  window.ChipwalkSocial = { share, isOpen, bindLike, track, SITE, setConsent, consent };
 })();

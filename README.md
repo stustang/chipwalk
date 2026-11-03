@@ -21,7 +21,8 @@ Progress saves at the end of each 10-puzzle world. Leaving mid-world means start
 - `site/`: everything that goes online. `index.html` (the game), `engine.js` (move rules and solver, shared with the generator and score server) and `levels.js` (generated, don't edit by hand).
 - `levels.json`: the same level set for the score server. Generated.
 - `site/leaderboard.html`: the public leaderboard page (chipwalk.com/leaderboard).
-- `site/social.js`: share dialog (LinkedIn, X, Facebook, Reddit, Bluesky, WhatsApp, email, copy link, native share), the like counter, and `track()`, which forwards gameplay and share events to Google Analytics when it is installed. Share buttons are plain links, so no third-party scripts load.
+- `site/privacy.html`: privacy page (chipwalk.com/privacy) with an analytics on/off switch.
+- `site/social.js`: share dialog (LinkedIn, X, Facebook, Reddit, Bluesky, WhatsApp, email, copy link, native share), the like counter, Google Analytics (`G-JXJQ8SHWJE`, live site only) with Consent Mode: off by default in the EU, UK and Switzerland, a consent banner for European time zones, and `track()` for gameplay and share events. Share buttons are plain links, so no third-party scripts load.
 - `site/og.png`, `favicon.svg`, `apple-touch-icon.png`, `icon-*.png`, `manifest.webmanifest`: link preview image, icons and the web app manifest (Add to Home Screen).
 - `launch/`: launch assets such as the demo GIF. Not deployed.
 - `api/`: the score and likes API. Likes are capped per network per day; IP addresses are only stored as hashes with a secret salt.
