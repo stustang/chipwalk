@@ -176,5 +176,47 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', consentBanner); else consentBanner();
 
-  window.ChipwalkSocial = { share, isOpen, bindLike, track, SITE, setConsent, consent };
+  // ---- Theme: Auto (follow the device) -> Light -> Dark, remembered per browser ----
+  // The choice is applied before first paint by a one-line script in each page's <head>.
+  const THEME_KEY = 'chipwalk/theme', THEMES = ['auto', 'light', 'dark'];
+  const THEME_LABEL = { auto: 'Auto (matches your device)', light: 'Light', dark: 'Dark' };
+  const THEME_ICON = {
+    auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+    light: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/></svg>',
+  };
+  const theme = () => { const t = get(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'auto'; };
+  function applyTheme(t) {
+    const root = document.documentElement;
+    if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
+    // The browser's own toolbar colour follows along.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      if (!m.dataset.orig) m.dataset.orig = m.content;
+      m.content = t === 'auto' ? m.dataset.orig : t === 'dark' ? '#101217' : '#e8ebf0';
+    });
+  }
+  function cycleTheme() {
+    const next = THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length];
+    set(THEME_KEY, next);
+    applyTheme(next);
+    track('theme_change', { theme: next });
+    window.dispatchEvent(new CustomEvent('chipwalk:theme', { detail: next }));
+  }
+  function bindTheme(btn) {
+    const render = () => {
+      const t = theme();
+      btn.innerHTML = THEME_ICON[t];
+      btn.setAttribute('aria-label', `Theme: ${THEME_LABEL[t]}. Change theme`);
+      btn.title = `Theme: ${THEME_LABEL[t]}`;
+    };
+    btn.addEventListener('click', cycleTheme);
+    window.addEventListener('chipwalk:theme', render);
+    render();
+  }
+  applyTheme(theme());
+  const themeBtn = () => document.getElementById('theme');
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => themeBtn() && bindTheme(themeBtn()));
+  else if (themeBtn()) bindTheme(themeBtn());
+
+  window.ChipwalkSocial = { share, isOpen, bindLike, track, SITE, setConsent, consent, cycleTheme, theme };
 })();

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem('chipwalk/theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Chipwalk</title>
 <meta name="description" content="Chipwalk: 100 small grid puzzles for short breaks. Push blocks, fill holes, slide on ice and outwit your mirrored twin. Free, no sign-up.">
 <link rel="canonical" href="https://chipwalk.com/">
@@ -111,6 +112,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   border: 1px solid var(--exit-off); border-radius: 999px; padding: 7px 14px;
 }
 .linkbtn:hover { border-color: var(--ink); }
+.foot #sound[aria-pressed="false"], .foot #music[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .card a:not(.linkbtn) { color: var(--ink); }
 
 .overlay {
@@ -190,12 +192,17 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   .worlds button kbd { display: block; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .overlay { backdrop-filter: none; } }
+.brandrow { display: flex; align-items: center; gap: 8px; }
+.themebtn { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%;
+  color: var(--muted); background: transparent; border: 1px solid transparent; cursor: pointer; }
+.themebtn:hover { color: var(--ink); border-color: var(--exit-off); }
+.themebtn svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
 
 <header class="top">
-  <div class="brand">Chipwalk</div>
+  <div class="brandrow"><div class="brand">Chipwalk</div><button type="button" class="themebtn" id="theme" aria-label="Change theme"></button></div>
   <div class="where"><span id="where"></span><span class="dots" id="dots"></span></div>
   <div class="count">moves <b id="moves">0</b> · par <b id="par">0</b></div>
 </header>
@@ -217,7 +224,8 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 <footer class="foot">
   <button id="undo" type="button">Undo <kbd>Z</kbd></button>
   <button id="restart" type="button">Restart <kbd>R</kbd></button>
-  <button id="sound" type="button">Sound on <kbd>M</kbd></button>
+  <button id="sound" type="button" aria-pressed="true">Sound <kbd>M</kbd></button>
+  <button id="music" type="button" aria-pressed="false">Music <kbd>N</kbd></button>
   <button id="menu" type="button">Worlds <kbd>Esc</kbd></button>
   <a id="lblink" class="linkbtn" href="https://chipwalk.com/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
   <button id="share" type="button">Share</button>
@@ -225,6 +233,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 </footer>
 
 <script src="social.js"></script>
+<script src="music.js"></script>
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script>
@@ -249,10 +258,26 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   // ---------- sound ----------
   let ac = null;
+  const audio = () => {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+    return ac;
+  };
+  // Browsers only start audio from a deliberate interaction. On touch screens that means a finger
+  // lifting (or a click), not the finger-down the pad moves on, so unlock audio on the first real one
+  // and keep listening until the browser lets it run. The silent blip wakes older iPhones.
+  const ACTIVATIONS = ['pointerup', 'touchend', 'click', 'keydown'];
+  function unlockAudio() {
+    const c = audio();
+    if (!c) return;
+    try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {}
+    if (save.music && music && !music.isPlaying()) music.play(c, L ? L.world : 0);
+    if (c.state === 'running') ACTIVATIONS.forEach((e) => window.removeEventListener(e, unlockAudio, true));
+  }
+  ACTIVATIONS.forEach((e) => window.addEventListener(e, unlockAudio, true));
   function tone(freq, dur, type = 'sine', vol = 0.06, slide = 0, delay = 0) {
     if (!save.sound) return;
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      audio();
       const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
       if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
@@ -272,7 +297,37 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.06, 1, i * 0.07)),
     undo: () => tone(400, 0.05, 'sine', 0.02, 0.8),
     fall: () => tone(330, 0.45, 'sine', 0.07, 0.3),
+    // Worlds 4-10: each mechanic gets its own sound, which also helps teach it.
+    flip: () => { tone(1400, 0.03, 'square', 0.025); tone(160, 0.12, 'triangle', 0.07, 0.8, 0.03); },
+    gateOpen: () => tone(392, 0.22, 'sine', 0.05, 1.5),
+    gateClose: () => tone(587, 0.22, 'sine', 0.05, 0.66),
+    crack: () => { noise(0.09, 0.05, 2400); tone(240, 0.08, 'triangle', 0.03, 0.6, 0.02); },
+    warp: () => { tone(260, 0.24, 'sine', 0.05, 3.2); tone(1100, 0.16, 'sine', 0.025, 0.5, 0.1); },
+    twinStep: () => tone(660, 0.05, 'sine', 0.022),
+    arrowBlock: () => tone(85, 0.1, 'square', 0.035),
   };
+  // A short burst of filtered noise (the crack of breaking floor).
+  function noise(dur, vol, cutoff) {
+    if (!save.sound) return;
+    try {
+      audio();
+      const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      f.type = 'bandpass'; f.frequency.value = cutoff; g.gain.value = vol;
+      src.buffer = buf; src.connect(f).connect(g).connect(ac.destination); src.start();
+    } catch (e) {}
+  }
+
+  // ---------- music (music.js), off unless switched on ----------
+  const music = window.ChipwalkMusic || null;
+  function setMusic(on) {
+    save.music = on; persist(); hud();
+    if (!music) return;
+    if (on && audio()) music.play(ac, L ? L.world : 0); else music.stop();
+    track('music_toggle', { on });
+  }
+  // A saved "music on" starts from unlockAudio(), on the first interaction the browser accepts.
 
   // ---------- game state ----------
   const $ = (id) => document.getElementById(id);
@@ -296,6 +351,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   function startLevel(w, l) {
     if (!run || run.world !== w) run = { world: w, levels: [], restarts: 0, undos: 0 };
     W = w; dirs = []; awaitingInitials = false;
+    if (music) { music.setWorld(w); music.setExitOpen(false); }
     L = PM.parse(WORLDS[w].levels[l].rows);
     L.world = w; L.level = l;
     state = PM.initialState(L); history = []; moves = 0; anim = null; queue.length = 0;
@@ -320,7 +376,8 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     }).join('');
     $('moves').textContent = moves;
     $('par').textContent = w.levels[L.level].par;
-    $('sound').firstChild.textContent = save.sound ? 'Sound on ' : 'Sound off ';
+    $('sound').setAttribute('aria-pressed', String(!!save.sound));
+    $('music').setAttribute('aria-pressed', String(!!save.music));
   }
 
   function move(dir, repeat = false) {
@@ -329,19 +386,43 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (mode !== 'play') return;
     const r = PM.step(L, state, dir);
     // A held-down key never carries you into a hole; falling takes a fresh press.
-    if (!r || (r.state.fell && repeat)) { sfx.bump(); buzz(25); nudge(dir); return; }
+    if (!r || (r.state.fell && repeat)) {
+      const [dx, dy] = PM.DIRS[dir], x = (state.p % L.w) + dx, y = ((state.p / L.w) | 0) + dy;
+      const ahead = x >= 0 && y >= 0 && x < L.w && y < L.h ? L.tiles[y * L.w + x] : '#';
+      (PM.ARROWS[ahead] && PM.ARROWS[ahead] !== dir ? sfx.arrowBlock : sfx.bump)();
+      buzz(25); nudge(dir); return;
+    }
+    const gatesBefore = openGates(state);
     history.push(state); state = r.state; moves++; dirs.push(dir);
     buzz(r.ev.push || r.ev.fell ? 18 : 8);
     const ev = r.ev;
     const a = anim = { from: history[history.length - 1].p, path: ev.path, push: ev.push, fill: ev.fill, t0: performance.now(), dur: 70 + 45 * (ev.path.length - 1) + (ev.fell ? 260 : 0), ev };
     // Game logic settles on a timer too, so it never waits on animation frames (paused in background tabs).
     setTimeout(() => { if (anim === a) settle(); }, a.dur + 20);
+    const playerMoved = ev.path.length > 0;
     if (ev.fell) sfx.fall();
+    else if (ev.warp || ev.pushWarp) sfx.warp();
     else if (ev.push) ev.fill >= 0 ? sfx.fill() : sfx.push();
     else if (ev.path.length > 1) sfx.slide();
+    else if (!playerMoved && ev.twinPath.length) sfx.twinStep(); // only the twin moved
     else sfx.step();
+    if (ev.flips) sfx.flip();
+    if (ev.broke.length) setTimeout(sfx.crack, 60);
+    const gatesAfter = openGates(r.state);
+    const opened = [...gatesAfter].some((c) => !gatesBefore.has(c)), closed = [...gatesBefore].some((c) => !gatesAfter.has(c));
+    if (opened) setTimeout(sfx.gateOpen, 40);
+    if (closed) setTimeout(sfx.gateClose, opened ? 200 : 40);
     if (ev.got.length) { sfx.chip(); if (r.state.chips === 0 && !ev.won) setTimeout(sfx.open, 120); }
+    if (music) music.setExitOpen(r.state.chips === 0);
     hud(); loop();
+  }
+
+  // Which gates stand open (plates count blocks and both walkers), to hear them open and close.
+  // Compared as sets: one plate can open one gate and close another in the same move.
+  function openGates(s) {
+    const walkers = [s.p, s.q].filter((c) => c >= 0), open = new Set();
+    for (const c in L.gate) if (PM.gateOpen(L, s.blocks, +c, walkers)) open.add(c);
+    return open;
   }
 
   const openHoleAt = (c) => L.holeIdx[c] >= 0 && ((state.holes >> L.holeIdx[c]) & 1) === 1;
@@ -580,6 +661,8 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (mode === 'menu' && (k === 'Enter' || k === ' ') && document.activeElement === document.body) { e.preventDefault(); return startWorld(save.unlocked); }
     if (k === 'Escape') { e.preventDefault(); if (mode !== 'menu') menu(); return; }
     if (k === 'm' || k === 'M') { save.sound = !save.sound; persist(); return hud(); }
+    if (k === 'n' || k === 'N') return setMusic(!save.music);
+    if ((k === 't' || k === 'T') && social) return social.cycleTheme();
     if (mode !== 'play' && mode !== 'fell' && mode !== 'solved') return;
     if (k === 'z' || k === 'Z' || k === 'Backspace' || k === 'u' || k === 'U') { e.preventDefault(); undo(); return; }
     if (k === 'r' || k === 'R') { e.preventDefault(); return restart(); }
@@ -611,6 +694,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     social.bindLike($('like'));
   } else { $('share').hidden = true; $('like').hidden = true; }
   $('sound').onclick = () => { save.sound = !save.sound; persist(); hud(); };
+  $('music').onclick = () => setMusic(!save.music);
 
   let touch = null;
   canvas.addEventListener('pointerdown', (e) => { touch = { x: e.clientX, y: e.clientY }; });

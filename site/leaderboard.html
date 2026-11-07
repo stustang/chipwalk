@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem('chipwalk/theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Chipwalk Leaderboard</title>
 <meta name="description" content="Top 10 players in every world of Chipwalk, a small puzzle game for short breaks.">
 <link rel="canonical" href="https://chipwalk.com/leaderboard">
@@ -82,12 +83,17 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
 .error button { font: 600 12px var(--display); color: var(--ink); background: transparent; border: 1px solid var(--exit-off); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin-left: 6px; }
 .note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
 @media (max-width: 420px) { .worlds button span { display: none; } .hide-sm { display: none; } }
+.brandrow { display: flex; align-items: center; gap: 8px; }
+.themebtn { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%;
+  color: var(--muted); background: transparent; border: 1px solid transparent; cursor: pointer; }
+.themebtn:hover { color: var(--ink); border-color: var(--exit-off); }
+.themebtn svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/">Chipwalk</a>
+    <div class="brandrow"><a class="brand" href="/">Chipwalk</a><button type="button" class="themebtn" id="theme" aria-label="Change theme"></button></div>
     <div class="actions">
       <button type="button" id="like" class="ghost">♥ Like</button>
       <button type="button" id="share" class="ghost">Share</button>

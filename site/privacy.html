@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem('chipwalk/theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Chipwalk Privacy</title>
 <meta name="description" content="What Chipwalk collects, why, and how to turn analytics off.">
 <link rel="canonical" href="https://chipwalk.com/privacy">
@@ -46,12 +47,17 @@ a { color: var(--ink); }
 .control button { font: 600 13px var(--display); color: var(--ink); background: transparent; cursor: pointer; border: 1px solid var(--exit-off); border-radius: 999px; padding: 9px 16px; }
 .control button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
+.brandrow { display: flex; align-items: center; gap: 8px; }
+.themebtn { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%;
+  color: var(--muted); background: transparent; border: 1px solid transparent; cursor: pointer; }
+.themebtn:hover { color: var(--ink); border-color: var(--exit-off); }
+.themebtn svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/">Chipwalk</a>
+    <div class="brandrow"><a class="brand" href="/">Chipwalk</a><button type="button" class="themebtn" id="theme" aria-label="Change theme"></button></div>
     <a class="play" href="/">Play</a>
   </header>
 
