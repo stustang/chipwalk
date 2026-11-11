@@ -382,6 +382,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     L = PM.parse(WORLDS[w].levels[l].rows);
     L.world = w; L.level = l;
     state = PM.initialState(L); history = []; moves = 0; anim = null; queue.length = 0;
+    prepBarriers();
     mode = 'play'; hideOverlay(); resize(); hud();
     setHint();
   }
@@ -435,6 +436,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     else sfx.step();
     if (ev.flips) sfx.flip();
     if (ev.broke.length) setTimeout(sfx.crack, 60);
+    pulsesFor(history[history.length - 1], r.state, ev);
     const gatesAfter = openGates(r.state);
     const opened = [...gatesAfter].some((c) => !gatesBefore.has(c)), closed = [...gatesBefore].some((c) => !gatesAfter.has(c));
     if (opened) setTimeout(sfx.gateOpen, 40);
@@ -442,6 +444,65 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (ev.got.length) { sfx.chip(); if (r.state.chips === 0 && !ev.won) setTimeout(sfx.open, 120); }
     if (music) music.setExitOpen(r.state.chips === 0);
     hud(); loop();
+  }
+
+  // ---------- barriers (switch doors and plate gates) ----------
+  // Each barrier is a laser gate: emitters on the walls either side of the passage, beams across it
+  // when closed. `axis` says which way the beams run: 'v' (top to bottom) or 'h' (left to right).
+  let pulses = [], fxUntil = 0, beamFade = {}, routes = new Map();
+  function prepBarriers() {
+    pulses = []; beamFade = {}; routes = new Map(); L.axis = {};
+    const solid = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || L.tiles[y * L.w + x] === '#';
+    for (let i = 0; i < L.tiles.length; i++) {
+      const t = L.tiles[i];
+      if (t !== 'D' && t !== 'd' && !L.gate[i]) continue;
+      const x = i % L.w, y = (i / L.w) | 0;
+      const lr = solid(x - 1, y) && solid(x + 1, y), ud = solid(x, y - 1) && solid(x, y + 1);
+      L.axis[i] = lr && !ud ? 'h' : 'v';
+    }
+  }
+  // Shortest route over open floor (anything but wall) from a plate or switch to what it controls.
+  function route(a, b) {
+    const k = a + '>' + b;
+    if (routes.has(k)) return routes.get(k);
+    const prev = new Map([[a, -1]]), q = [a];
+    while (q.length) {
+      const c = q.shift();
+      if (c === b) break;
+      const x = c % L.w, y = (c / L.w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, n = ny * L.w + nx;
+        if (nx < 0 || ny < 0 || nx >= L.w || ny >= L.h || prev.has(n) || L.tiles[n] === '#') continue;
+        prev.set(n, c); q.push(n);
+      }
+    }
+    let path = [];
+    if (prev.has(b)) { for (let c = b; c !== -1; c = prev.get(c)) path.push(c); path.reverse(); } else path = [a, b];
+    routes.set(k, path);
+    return path;
+  }
+  // A dot of light runs from cause to effect: plate -> gate, switch -> door.
+  function pulse(from, to, color) {
+    const path = route(from, to);
+    pulses.push({ path, color, t0: performance.now() + 40, dur: Math.min(900, 160 + 55 * (path.length - 1)) });
+    loop();
+  }
+  function channelStates(s) {
+    const walkers = [s.p, s.q].filter((c) => c >= 0);
+    return [0, 1].map((ch) => PM.channelOn(L, s.blocks, ch, walkers));
+  }
+  function pulsesFor(before, after, ev) {
+    const was = channelStates(before), now = channelStates(after);
+    [0, 1].forEach((ch) => {
+      if (was[ch] === now[ch]) return;
+      const color = ch === 0 ? C.chA : C.chB;
+      const gates = Object.keys(L.gate).map(Number).filter((g) => L.gate[g][0] === ch);
+      L.plates[ch].forEach((p) => gates.forEach((g) => pulse(p, g, color)));
+    });
+    if (ev.flips) {
+      const doors = L.tiles.map((t, i) => (t === 'D' || t === 'd' ? i : -1)).filter((i) => i >= 0);
+      ev.path.concat(ev.twinPath).filter((c) => L.tiles[c] === 's').forEach((sw) => doors.forEach((d) => pulse(sw, d, C.door)));
+    }
   }
 
   // Which gates stand open (plates count blocks and both walkers), to hear them open and close.
@@ -825,13 +886,41 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     const chColor = (ch) => (ch === 0 ? C.chA : C.chB);
     const lw = Math.max(1.5, T * 0.06);
     let portalOrder = 0;
-    // Closed doors and gates share one look: a solid tile cut with vertical slots, like a portcullis.
-    const bars = (x, y, col) => {
-      ctx.fillStyle = col; rr(x * T + T * 0.08, y * T + T * 0.08, T * 0.84, T * 0.84, T * 0.14); ctx.fill();
-      ctx.strokeStyle = C.floor; ctx.lineWidth = Math.max(1.5, T * 0.05); ctx.lineCap = 'round'; ctx.globalAlpha = 0.55;
-      ctx.beginPath();
-      for (const fx of [0.36, 0.64]) { ctx.moveTo(x * T + T * fx, y * T + T * 0.24); ctx.lineTo(x * T + T * fx, y * T + T * 0.76); }
-      ctx.stroke(); ctx.globalAlpha = 1;
+    // Laser gate: emitters stay on the walls; beams fill the gap while closed and fade on change.
+    const laser = (i, col, open, ring) => {
+      const [x, y] = xy(i), X = x * T, Y = y * T, v = L.axis[i] !== 'h';
+      const f = beamFade[i];
+      if (!f) beamFade[i] = { open, t: -1e9 };
+      else if (f.open !== open) { beamFade[i] = { open, t: now }; fxUntil = now + 260; if (!looping) setTimeout(loop, 0); }
+      const k = Math.min(1, (now - beamFade[i].t) / 200);
+      const beams = open ? 1 - k : k; // 1 = fully on
+      ctx.fillStyle = col; ctx.globalAlpha = 0.55 + 0.45 * beams;
+      if (v) { rr(X + T * 0.28, Y + T * 0.02, T * 0.44, T * 0.1, T * 0.04); ctx.fill(); rr(X + T * 0.28, Y + T * 0.88, T * 0.44, T * 0.1, T * 0.04); ctx.fill(); }
+      else { rr(X + T * 0.02, Y + T * 0.28, T * 0.1, T * 0.44, T * 0.04); ctx.fill(); rr(X + T * 0.88, Y + T * 0.28, T * 0.1, T * 0.44, T * 0.04); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (beams > 0.01) {
+        // Each beam: a wide soft glow in the barrier's colour with a thin bright core.
+        const line = (d) => { ctx.beginPath();
+          if (v) { ctx.moveTo(X + T * (0.5 + d), Y + T * 0.12); ctx.lineTo(X + T * (0.5 + d), Y + T * 0.88); }
+          else { ctx.moveTo(X + T * 0.12, Y + T * (0.5 + d)); ctx.lineTo(X + T * 0.88, Y + T * (0.5 + d)); }
+          ctx.stroke(); };
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.35 * beams; ctx.strokeStyle = col; ctx.lineWidth = T * 0.14; ctx.shadowColor = col; ctx.shadowBlur = T * 0.3;
+        [-0.17, 0, 0.17].forEach(line);
+        ctx.shadowBlur = 0; ctx.globalAlpha = beams; ctx.lineWidth = Math.max(1.5, T * 0.04);
+        ctx.strokeStyle = col; [-0.17, 0, 0.17].forEach(line);
+        ctx.globalAlpha = 0.8 * beams; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, T * 0.015); [-0.17, 0, 0.17].forEach(line);
+        ctx.restore();
+      }
+      if (open && beams < 0.5) { // switched off: a faint dotted trace shows where the beams were
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.28; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]); ctx.beginPath();
+        if (v) { ctx.moveTo(X + T / 2, Y + T * 0.15); ctx.lineTo(X + T / 2, Y + T * 0.85); } else { ctx.moveTo(X + T * 0.15, Y + T / 2); ctx.lineTo(X + T * 0.85, Y + T / 2); }
+        ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      if (ring) { // Mainframe's ringed gates open while their colour is unpowered
+        ctx.fillStyle = C.floor; ctx.beginPath(); ctx.arc(X + T / 2, Y + T / 2, T * 0.13, 0, 7); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+      }
     };
     for (let i = 0; i < L.tiles.length; i++) {
       const tile = L.tiles[i];
@@ -844,12 +933,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
         ctx.beginPath(); ctx.moveTo(cx, cy - T * 0.24); ctx.lineTo(cx, cy - T * 0.04); ctx.stroke();
         ctx.globalAlpha = 1;
       } else if (tile === 'D' || tile === 'd') {
-        const open = PM.doorOpen(L, i, state.flip);
-        if (open) {
-          ctx.strokeStyle = C.door; ctx.lineWidth = lw; ctx.setLineDash([T * 0.1, T * 0.08]); ctx.globalAlpha = 0.6;
-          rr(x * T + T * 0.12, y * T + T * 0.12, T * 0.76, T * 0.76, T * 0.12); ctx.stroke();
-          ctx.setLineDash([]); ctx.globalAlpha = 1;
-        } else bars(x, y, C.door);
+        laser(i, C.door, PM.doorOpen(L, i, state.flip), false);
       } else if (tile === 'p' || tile === 'r') {
         const col = chColor(tile === 'p' ? 0 : 1);
         const pressed = state.blocks.indexOf(i) >= 0 || walkers.indexOf(i) >= 0;
@@ -859,17 +943,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
         rr(x * T + T * 0.16, y * T + T * 0.16, T * 0.68, T * 0.68, T * 0.12); ctx.fill(); ctx.globalAlpha = 1;
       } else if (L.gate[i]) {
         const [ch, inv] = L.gate[i];
-        const open = PM.gateOpen(L, state.blocks, i, walkers);
-        ctx.fillStyle = ctx.strokeStyle = chColor(ch); ctx.lineWidth = lw;
-        if (open) {
-          ctx.setLineDash([T * 0.1, T * 0.08]); ctx.globalAlpha = 0.7;
-          rr(x * T + T * 0.12, y * T + T * 0.12, T * 0.76, T * 0.76, T * 0.12); ctx.stroke();
-          ctx.setLineDash([]); ctx.globalAlpha = 1;
-        } else bars(x, y, chColor(ch));
-        if (inv) {
-          ctx.strokeStyle = open ? chColor(ch) : C.floor; ctx.lineWidth = lw;
-          ctx.beginPath(); ctx.arc(cx, cy, T * 0.13, 0, 7); ctx.stroke();
-        }
+        laser(i, chColor(ch), PM.gateOpen(L, state.blocks, i, walkers), inv);
       } else if (PM.ARROWS[tile]) {
         const [dx, dy] = PM.DIRS[PM.ARROWS[tile]], s = T * 0.16;
         ctx.strokeStyle = C.mark; ctx.lineWidth = Math.max(2, T * 0.08); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -901,6 +975,22 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
         ctx.fillStyle = C['exit-off'];
         ctx.beginPath(); ctx.arc(x * T + T / 2, y * T + T / 2, T * 0.07, 0, 7); ctx.fill();
       }
+    }
+    // pulses: a glowing dot with a short tail, running along the route
+    pulses = pulses.filter((pu) => now < pu.t0 + pu.dur);
+    for (const pu of pulses) {
+      const prog = Math.max(0, Math.min(1, (now - pu.t0) / pu.dur)), n = pu.path.length - 1;
+      if (now < pu.t0 || n < 1) continue;
+      const at = (u) => { const i = Math.min(n - 1, Math.floor(u)), f = u - i, [x0, y0] = xy(pu.path[i]), [x1, y1] = xy(pu.path[i + 1]); return [(x0 + (x1 - x0) * f + 0.5) * T, (y0 + (y1 - y0) * f + 0.5) * T]; };
+      const head = prog * n, tail = Math.max(0, head - 1.6);
+      ctx.save();
+      ctx.strokeStyle = pu.color; ctx.lineWidth = Math.max(2, T * 0.05); ctx.lineCap = 'round'; ctx.globalAlpha = 0.45;
+      ctx.beginPath(); let [tx, ty] = at(tail); ctx.moveTo(tx, ty);
+      for (let u = Math.ceil(tail); u < head; u++) { const [px, py] = at(u); ctx.lineTo(px, py); }
+      const [hx, hy] = at(head); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = pu.color; ctx.shadowColor = pu.color; ctx.shadowBlur = T * 0.25;
+      ctx.beginPath(); ctx.arc(hx, hy, T * 0.09, 0, 7); ctx.fill();
+      ctx.restore();
     }
     // chips (ones just collected fade out)
     const p = anim ? Math.min(1, (now - anim.t0) / anim.dur) : 1;
@@ -990,7 +1080,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       draw();
       if (anim && performance.now() - anim.t0 >= anim.dur) settle();
       const pulsing = L && state && state.chips === 0 && mode === 'play';
-      if (anim || bump || pulsing) requestAnimationFrame(tick);
+      if (anim || bump || pulsing || pulses.length || performance.now() < fxUntil) requestAnimationFrame(tick);
       else { looping = false; draw(); }
     };
     requestAnimationFrame(tick);
