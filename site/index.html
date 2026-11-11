@@ -87,6 +87,15 @@ button, a, input { touch-action: manipulation; }
 .brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 .where { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
 .where b { color: var(--ink); font-weight: 600; }
+.where #where { display: flex; align-items: baseline; gap: 8px; }
+.wnum { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.where b.wtitle { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.wlvl { font: 500 12px var(--mono); color: var(--muted); }
+/* World title card */
+.eyebrow { font: 500 12px var(--mono) !important; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.card h1.wname { font-size: 40px; letter-spacing: -0.04em; }
+.card .rule { font-size: 14px; color: var(--ink); max-width: 30ch; }
+.card .mech { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--chip); }
 .dots { display: flex; gap: 5px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--exit-off); }
 .dot.done { background: var(--ink); }
@@ -227,7 +236,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   <button id="sound" type="button" aria-pressed="true">Sound <kbd>M</kbd></button>
   <button id="music" type="button" aria-pressed="false">Music <kbd>N</kbd></button>
   <button id="menu" type="button">Worlds <kbd>Esc</kbd></button>
-  <a id="lblink" class="linkbtn" href="https://chipwalk.com/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
+  <a id="lblink" class="linkbtn" href="https://chipwalk.com/leaderboard">Leaderboard</a>
   <button id="share" type="button">Share</button>
   <button id="like" type="button">♥ Like</button>
 </footer>
@@ -344,8 +353,26 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   function startWorld(w) {
     run = { world: w, levels: [], restarts: 0, undos: 0 };
-    track('world_start', { world: w + 1, world_name: WORLDS[w].name });
+    track('world_start', { world: w + 1, world_name: WORLDS[w].title });
     startLevel(w, 0);
+    titleCard(w);
+  }
+
+  // The world's name, big, with its one rule. Any key, tap or Start begins play.
+  function titleCard(w) {
+    mode = 'intro';
+    const world = WORLDS[w];
+    showOverlay(`<p class="eyebrow">World ${w + 1} of ${WORLDS.length}</p>
+      <h1 class="wname">${world.title}</h1>
+      <p class="mech">${world.name}</p>
+      <p class="rule">${world.hint}</p>
+      <button id="begin" type="button">Start <kbd>Enter</kbd></button>`);
+    $('begin').onclick = beginWorld;
+    $('begin').focus({ preventScroll: true });
+  }
+  function beginWorld() {
+    if (mode !== 'intro') return;
+    mode = 'play'; hideOverlay(); draw();
   }
 
   function startLevel(w, l) {
@@ -369,7 +396,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (!L) return;
     $('lblink').href = `${LEADERBOARD_PAGE}#world-${L.world + 1}`;
     const w = WORLDS[L.world];
-    $('where').innerHTML = `World ${L.world + 1} <b>${w.name}</b> · ${L.level + 1}/${w.levels.length}`;
+    $('where').innerHTML = `<span class="wnum">World ${L.world + 1}</span><b class="wtitle">${w.title}</b><span class="wlvl">${L.level + 1}/${w.levels.length}</span>`;
     $('dots').innerHTML = w.levels.map((_, i) => {
       const cls = i === L.level ? 'now' : i < L.level ? (save.perfect[`${L.world}-${i}`] ? 'perfect' : 'done') : '';
       return `<span class="dot ${cls}"></span>`;
@@ -450,6 +477,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
 
   // Keys, the touch pad and swipes all come through here: moves during an animation are queued.
   function press(dir, repeat = false) {
+    if (mode === 'intro') return beginWorld();
     if (anim && queue.length < 2) queue.push({ dir, repeat }); else if (!anim) move(dir, repeat);
   }
   // A light tap of vibration on Android (iPhones don't allow vibration from web pages).
@@ -503,7 +531,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       : `<p>Checkpoint saved. This code unlocks World ${w + 2} on any computer:</p>
          <div class="codeword">${CODES[w + 1]}</div>
          <div class="row"><button id="next" type="button">Start World ${w + 2} <kbd>Enter</kbd></button><button id="sharescore" type="button">Share score</button></div>`;
-    showOverlay(`<h2>${lastWorld ? 'Every puzzle solved' : `World ${w + 1} complete`}</h2>
+    showOverlay(`<p class="eyebrow">World ${w + 1}</p><h2>${lastWorld ? 'Every puzzle solved' : `${WORLDS[w].title} complete`}</h2>
       <div class="stats">
         <div class="stat"><b>${total}</b><span>moves</span></div>
         <div class="stat"><b>${parTotal}</b><span>par</span></div>
@@ -514,10 +542,10 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       <div class="scores" id="scores"><p>Loading high scores…</p></div>
       ${tail}`);
     $('next').onclick = next;
-    track('world_complete', { world: w + 1, world_name: WORLDS[w].name, moves: total, par: parTotal, at_par: atPar, restarts: run.restarts, undos: run.undos });
+    track('world_complete', { world: w + 1, world_name: WORLDS[w].title, moves: total, par: parTotal, at_par: atPar, restarts: run.restarts, undos: run.undos });
     $('sharescore').onclick = () => social && social.share({
       title: 'Share your score',
-      text: `I finished World ${w + 1} (${WORLDS[w].name}) of Chipwalk in ${total} moves, par ${parTotal}. Can you beat it?`,
+      text: `I finished World ${w + 1} (${WORLDS[w].title}) of Chipwalk in ${total} moves, par ${parTotal}. Can you beat it?`,
       kind: 'score',
     });
     if (!complete) { $('scores').innerHTML = ''; return; }
@@ -602,13 +630,13 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       : '<tr class="empty"><td colspan="4">No scores yet. Finish this world to set one.</td></tr>';
     el.innerHTML = `<table class="board" aria-label="High scores">
         <thead><tr><td></td><td class="name"></td><td>moves</td><td>retries</td></tr></thead><tbody>${rows}</tbody></table>
-      <p>${online ? `Online top 10. <a href="${LEADERBOARD_PAGE}#world-${(L ? L.world : 0) + 1}" target="_blank" rel="noopener">See every world</a>.` : 'Top 10 on this computer'}. Retries are restarts plus undos.${note ? ' ' + note : ''}</p>`;
+      <p>${online ? `Online top 10. <a href="${LEADERBOARD_PAGE}#world-${(L ? L.world : 0) + 1}">See every world</a>.` : 'Top 10 on this computer'}. Retries are restarts plus undos.${note ? ' ' + note : ''}</p>`;
   }
 
   function scoresView(w = 0) {
     mode = 'menu';
     const tabs = WORLDS.map((x, i) => `<button type="button" data-tab="${i}" aria-pressed="${i === w}" aria-label="World ${i + 1}">${i + 1}</button>`).join('');
-    showOverlay(`<h2>High scores</h2><p>World ${w + 1} · ${WORLDS[w].name}</p><div class="tabs">${tabs}</div>
+    showOverlay(`<h2>High scores</h2><p>World ${w + 1} · ${WORLDS[w].title}</p><div class="tabs">${tabs}</div>
       <div class="scores" id="scores"><p>Loading…</p></div>
       <button type="button" id="back">Back</button>`);
     document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => scoresView(+b.dataset.tab)));
@@ -629,15 +657,15 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
       const best = save.best[i];
       const right = !open ? 'locked' : best ? `best ${best.moves} · ${perfect}/${w.levels.length} at par` : perfect ? `${perfect}/${w.levels.length} at par` : `${w.levels.length} puzzles`;
       return `<button type="button" data-w="${i}" ${open ? '' : 'disabled'} class="${i === save.unlocked ? 'primary' : ''}">
-        <span>World ${i + 1} · ${w.name}</span><kbd>${right}</kbd></button>`;
+        <span>${i + 1} · ${w.title}</span><kbd>${right}</kbd></button>`;
     }).join('');
     showOverlay(`<h1>Chipwalk</h1>
       <p>Small puzzles for short breaks. Collect the chips, reach the exit. Progress saves at the end of each world.</p>
       <div class="worlds">${btns}</div>
       <form class="code" id="codeform"><input id="codein" maxlength="6" placeholder="Checkpoint code" aria-label="Checkpoint code" autocomplete="off"><button type="submit">Use</button></form>
       <div class="msg" id="codemsg"></div>
-      <div class="row"><button type="button" id="hiscores">High scores</button><a class="linkbtn" href="${LEADERBOARD_PAGE}" target="_blank" rel="noopener">Full leaderboard</a></div>
-      <p><a href="https://chipwalk.com/privacy" target="_blank" rel="noopener">Privacy</a></p>`);
+      <div class="row"><button type="button" id="hiscores">High scores</button><a class="linkbtn" href="${LEADERBOARD_PAGE}">Full leaderboard</a></div>
+      <p><a href="https://chipwalk.com/privacy">Privacy</a></p>`);
     document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => startWorld(+b.dataset.w)));
     $('hiscores').onclick = () => scoresView(Math.min(save.unlocked, WORLDS.length - 1));
     $('codeform').onsubmit = (e) => {
@@ -658,6 +686,10 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
     if (mode === 'solved' && (k === 'Enter' || k === ' ')) { e.preventDefault(); return next(); }
+    if (mode === 'intro' && k !== 'Escape' && k.length > 0 && !['Shift', 'Tab'].includes(k)) {
+      if (k === 'm' || k === 'M' || k === 'n' || k === 'N' || k === 't' || k === 'T') { /* toggles still work */ }
+      else { e.preventDefault(); return beginWorld(); }
+    }
     if (mode === 'menu' && (k === 'Enter' || k === ' ') && document.activeElement === document.body) { e.preventDefault(); return startWorld(save.unlocked); }
     if (k === 'Escape') { e.preventDefault(); if (mode !== 'menu') menu(); return; }
     if (k === 'm' || k === 'M') { save.sound = !save.sound; persist(); return hud(); }
@@ -965,8 +997,31 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   }
 
   // ---------- boot (keeps your place if the page is updated while open) ----------
+  // Leaving the page (for the leaderboard, say) remembers the exact position for this tab, so Back
+  // or Play returns to it. Closing the tab still ends the world run, as designed.
+  const RESUME_KEY = 'chipwalk/resume';
+  window.addEventListener('pagehide', () => {
+    try {
+      let spot = null;
+      if ((mode === 'play' || mode === 'fell' || mode === 'intro') && L) spot = { at: [L.world, L.level], dirs: dirs.slice(), run };
+      else if (mode === 'solved' && L && L.level < WORLDS[L.world].levels.length - 1) spot = { at: [L.world, L.level + 1], dirs: [], run };
+      if (spot) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...spot, t: Date.now() }));
+      else sessionStorage.removeItem(RESUME_KEY);
+    } catch (e) {}
+  });
+  // Restored from the back-forward cache: the page is exactly as it was, so drop the saved spot.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) try { sessionStorage.removeItem(RESUME_KEY); } catch (err) {} });
+  function savedSpot() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null');
+      sessionStorage.removeItem(RESUME_KEY);
+      return s && Date.now() - s.t < 6 * 3600 * 1000 && WORLDS[s.at[0]] && WORLDS[s.at[0]].levels[s.at[1]] ? s : null;
+    } catch (e) { return null; }
+  }
+
   function start(data) {
     colors();
+    if (!(data && data.at)) data = savedSpot() || data;
     if (data && data.at) {
       run = data.run || null;
       startLevel(data.at[0], data.at[1]);

@@ -2,6 +2,7 @@
 window.CHIPWALK_WORLDS = [
  {
   "name": "Push",
+  "title": "Warehouse",
   "hint": "Collect every chip to open the exit. Walk into a block to push it. You can push, never pull.",
   "levels": [
    {
@@ -128,6 +129,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Fill",
+  "title": "Sinkholes",
   "hint": "Push a block into a hole to fill it. Filled holes become floor. Step into an open hole and you fall in.",
   "levels": [
    {
@@ -253,6 +255,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Slide",
+  "title": "Glacier",
   "hint": "Ice is slippery. Once you step on it you slide until something stops you.",
   "levels": [
    {
@@ -389,6 +392,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Switch",
+  "title": "Switchyard",
   "hint": "Stepping on a switch flips every switch door: open ones close, closed ones open.",
   "levels": [
    {
@@ -515,6 +519,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Weight",
+  "title": "Counterweight",
   "hint": "A gate opens while its plate holds something. Standing on it yourself means you cannot walk through, so use a block.",
   "levels": [
    {
@@ -641,6 +646,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Arrow",
+  "title": "One Way",
   "hint": "You can only step onto an arrow tile in the direction it points. Blocks follow the same rule.",
   "levels": [
    {
@@ -770,6 +776,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Crumble",
+  "title": "Fault Line",
   "hint": "Cracked floor breaks into a hole once you walk off it. Plan a route that never needs it twice.",
   "levels": [
    {
@@ -895,6 +902,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Warp",
+  "title": "Wormhole",
   "hint": "Step into a portal to come out of its twin. Blocks can be pushed through too.",
   "levels": [
    {
@@ -1023,6 +1031,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Twin",
+  "title": "Mirror",
   "hint": "Your twin copies every move, mirrored left to right. Walls stop one of you but not the other. Both must reach an exit.",
   "levels": [
    {
@@ -1147,6 +1156,7 @@ window.CHIPWALK_WORLDS = [
  },
  {
   "name": "Circuit",
+  "title": "Mainframe",
   "hint": "Teal and violet plates power gates of their colour. Solid gates open when powered; ringed gates close when powered.",
   "levels": [
    {

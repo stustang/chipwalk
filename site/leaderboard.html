@@ -61,7 +61,7 @@ h1 { font-size: 32px; letter-spacing: -0.03em; margin: 8px 0 0; line-height: 1.1
   font: 600 12px var(--display); color: var(--ink); background: transparent; cursor: pointer;
   border: 1px solid var(--exit-off); border-radius: 12px; padding: 8px 4px; display: flex; flex-direction: column; gap: 2px; align-items: center;
 }
-.worlds button span { font: 500 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.worlds button span { font: 500 9px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .worlds button:hover { border-color: var(--ink); }
 .worlds button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .worlds button[aria-pressed="true"] span { color: var(--bg); opacity: .7; }
@@ -135,7 +135,7 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   $('worlds').innerHTML = WORLDS.map((w, i) =>
-    `<button type="button" data-w="${i}" aria-label="World ${i + 1}, ${w.name}">${i + 1}<span>${w.name}</span></button>`).join('');
+    `<button type="button" data-w="${i}" aria-label="World ${i + 1}, ${w.title}">${i + 1}<span>${w.title}</span></button>`).join('');
   $('worlds').addEventListener('click', (e) => {
     const b = e.target.closest('[data-w]');
     if (b) location.hash = `world-${Number(b.dataset.w) + 1}`;
@@ -146,7 +146,7 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
     const mine = ++request;
     const world = WORLDS[w], par = world.levels.reduce((a, l) => a + l.par, 0);
     document.querySelectorAll('[data-w]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.w) === w)));
-    $('title').textContent = `World ${w + 1} · ${world.name}`;
+    $('title').textContent = `World ${w + 1} · ${world.title}`;
     $('par').textContent = `par ${par}`;
     $('board').innerHTML = '<p class="empty">Loading scores…</p>';
     try {
@@ -155,7 +155,7 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
       const { board } = await r.json();
       if (mine !== request) return;
       if (!board.length) {
-        $('board').innerHTML = `<p class="empty">No scores yet for ${esc(world.name)}. Finish the world in the game to claim the top spot.</p>`;
+        $('board').innerHTML = `<p class="empty">No scores yet for ${esc(world.title)}. Finish the world in the game to claim the top spot.</p>`;
         return;
       }
       $('board').innerHTML = `<div class="scroll"><table>
@@ -175,7 +175,7 @@ tr.first td.name, tr.first td:first-child { color: var(--player); }
     ChipwalkSocial.bindLike($('like'));
     $('share').onclick = () => ChipwalkSocial.share({
       title: 'Share the leaderboard',
-      text: `The Chipwalk leaderboard for World ${current + 1} (${WORLDS[current].name}). Can you beat these scores?`,
+      text: `The Chipwalk leaderboard for World ${current + 1} (${WORLDS[current].title}). Can you beat these scores?`,
       url: `${ChipwalkSocial.SITE}/leaderboard#world-${current + 1}`,
       kind: 'leaderboard',
     });

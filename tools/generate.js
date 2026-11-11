@@ -21,6 +21,7 @@ const lerp = (a, b, t) => Math.round(a + (b - a) * t);
 const WORLDS = [
   {
     name: 'Push',
+    title: 'Warehouse',
     hint: 'Collect every chip to open the exit. Walk into a block to push it. You can push, never pull.',
     intro: [
       [
@@ -36,6 +37,7 @@ const WORLDS = [
   },
   {
     name: 'Fill',
+    title: 'Sinkholes',
     hint: 'Push a block into a hole to fill it. Filled holes become floor. Step into an open hole and you fall in.',
     intro: [
       [
@@ -50,48 +52,56 @@ const WORLDS = [
   },
   {
     name: 'Slide',
+    title: 'Glacier',
     hint: 'Ice is slippery. Once you step on it you slide until something stops you.',
     intro: [],
     slot: (t) => ({ w: lerp(5, 8, t), h: lerp(5, 7, t), blocks: t < 0.5 ? 0 : 1, chips: lerp(1, 3, t), holes: 0, ice: 0.85, walls: 0.15, iters: lerp(250, 500, t), maxPar: lerp(10, 30, t), cap: 15000 }),
   },
   {
     name: 'Switch',
+    title: 'Switchyard',
     hint: 'Stepping on a switch flips every switch door: open ones close, closed ones open.',
     intro: [['#########', '#c#E#...#', '#d#D#.s.#', '#.......#', '#@......#', '#########']],
     slot: (t) => ({ w: lerp(5, 7, t), h: lerp(4, 6, t), blocks: t < 0.5 ? 0 : 1, chips: lerp(1, 3, t), switches: lerp(1, 2, t), doorsClosed: lerp(1, 3, t), doorsOpen: lerp(1, 2, t), walls: 0.22, iters: lerp(300, 800, t), maxPar: lerp(14, 34, t), must: { flips: 1, doors: 2 } }),
   },
   {
     name: 'Weight',
+    title: 'Counterweight',
     hint: 'A gate opens while its plate holds something. Standing on it yourself means you cannot walk through, so use a block.',
     intro: [['########', '#@.B.p.#', '#......#', '###G####', '  #E#   ', '  ###   ']],
     slot: (t) => ({ w: lerp(5, 7, t), h: lerp(4, 6, t), blocks: lerp(1, 3, t), chips: lerp(1, 2, t), platesA: lerp(1, 2, t), gates: { G: lerp(1, 2, t) }, walls: 0.22, iters: lerp(300, 800, t), maxPar: lerp(14, 34, t), must: { gates: 1 } }),
   },
   {
     name: 'Arrow',
+    title: 'One Way',
     hint: 'You can only step onto an arrow tile in the direction it points. Blocks follow the same rule.',
     intro: [['#######', '#@.>.c#', '#.###.#', '#E.<..#', '#######']],
     slot: (t) => ({ w: lerp(5, 7, t), h: lerp(5, 6, t), blocks: t < 0.4 ? 0 : lerp(1, 2, t), chips: lerp(2, 3, t), arrows: lerp(3, 8, t), walls: 0.2, iters: lerp(300, 800, t), maxPar: lerp(14, 34, t), must: { arrows: 2 } }),
   },
   {
     name: 'Crumble',
+    title: 'Fault Line',
     hint: 'Cracked floor breaks into a hole once you walk off it. Plan a route that never needs it twice.',
     intro: [['#######', '#@xxxc#', '#.###x#', '#E.xxx#', '#######']],
     slot: (t) => ({ w: lerp(4, 6, t), h: lerp(4, 6, t), blocks: t < 0.5 ? 0 : 1, chips: lerp(1, 3, t), cracks: lerp(4, 10, t), walls: 0.15, iters: lerp(300, 700, t), maxPar: lerp(12, 30, t), cap: 40000, must: { broke: 3 } }),
   },
   {
     name: 'Warp',
+    title: 'Wormhole',
     hint: 'Step into a portal to come out of its twin. Blocks can be pushed through too.',
     intro: [['#########', '#@.T#T.c#', '#E..#####', '#########']],
     slot: (t) => ({ w: lerp(5, 7, t), h: lerp(5, 6, t), blocks: lerp(1, 2, t), chips: lerp(2, 3, t), portals: t < 0.6 ? 1 : 2, walls: 0.22, iters: lerp(300, 800, t), maxPar: lerp(14, 34, t), must: { warps: 1 } }),
   },
   {
     name: 'Twin',
+    title: 'Mirror',
     hint: 'Your twin copies every move, mirrored left to right. Walls stop one of you but not the other. Both must reach an exit.',
     intro: [['#########', '#E.@.Y.E#', '###c#####', '#########']],
     slot: (t) => ({ w: lerp(5, 8, t), h: lerp(4, 6, t), blocks: 0, chips: lerp(1, 3, t), holes: lerp(0, 2, t), twin: 1, exits: 2, walls: 0.25, iters: lerp(300, 800, t), maxPar: lerp(12, 34, t), must: {} }),
   },
   {
     name: 'Circuit',
+    title: 'Mainframe',
     hint: 'Teal and violet plates power gates of their colour. Solid gates open when powered; ringed gates close when powered.',
     intro: [['###########', '#c.g.@.B.p#', '#######G###', '      #E#  ', '      ###  ']],
     slot: (t) => ({ w: lerp(6, 7, t), h: lerp(5, 6, t), blocks: lerp(2, 3, t), chips: lerp(1, 2, t), platesA: 1, platesB: t < 0.4 ? 0 : 1, gates: { G: 1, g: 1, H: t < 0.4 ? 0 : 1, h: t < 0.6 ? 0 : 1 }, mixGates: true, walls: 0.2, iters: lerp(300, 800, t), maxPar: lerp(16, 36, t), must: { gates: 2 } }),
@@ -331,7 +341,7 @@ function generateWorld(wi) {
 
 function build() {
   const out = WORLDS.map((w, wi) => ({
-    name: w.name, hint: w.hint,
+    name: w.name, title: w.title, hint: w.hint,
     levels: JSON.parse(fs.readFileSync(path.join(OUT_DIR, `world-${wi}.json`), 'utf8')),
   }));
   const file = path.join(__dirname, '..', 'site', 'levels.js');
