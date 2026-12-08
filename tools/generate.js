@@ -93,18 +93,18 @@ const WORLDS = [
     slot: (t) => ({ w: lerp(5, 7, t), h: lerp(5, 6, t), blocks: lerp(1, 2, t), chips: lerp(2, 3, t), portals: t < 0.6 ? 1 : 2, walls: 0.22, iters: lerp(300, 800, t), maxPar: lerp(14, 34, t), must: { warps: 1 } }),
   },
   {
-    name: 'Twin',
-    title: 'Mirror',
-    hint: 'Your twin copies every move, mirrored left to right. Walls stop one of you but not the other. Both must reach an exit.',
-    intro: [['#########', '#E.@.Y.E#', '###c#####', '#########']],
-    slot: (t) => ({ w: lerp(5, 8, t), h: lerp(4, 6, t), blocks: 0, chips: lerp(1, 3, t), holes: lerp(0, 2, t), twin: 1, exits: 2, walls: 0.25, iters: lerp(300, 800, t), maxPar: lerp(12, 34, t), must: {} }),
-  },
-  {
     name: 'Circuit',
     title: 'Mainframe',
     hint: 'Teal and violet plates power gates of their colour. Solid gates open when powered; ringed gates close when powered.',
     intro: [['###########', '#c.g.@.B.p#', '#######G###', '      #E#  ', '      ###  ']],
     slot: (t) => ({ w: lerp(6, 7, t), h: lerp(5, 6, t), blocks: lerp(2, 3, t), chips: lerp(1, 2, t), platesA: 1, platesB: t < 0.4 ? 0 : 1, gates: { G: 1, g: 1, H: t < 0.4 ? 0 : 1, h: t < 0.6 ? 0 : 1 }, mixGates: true, walls: 0.2, iters: lerp(300, 800, t), maxPar: lerp(16, 36, t), must: { gates: 2 } }),
+  },
+  {
+    name: 'Twin',
+    title: 'Mirror',
+    hint: 'Your twin copies every move, mirrored left to right. Walls stop one of you but not the other. Both must reach an exit.',
+    intro: [['#########', '#E.@.Y.E#', '###c#####', '#########']],
+    slot: (t) => ({ w: lerp(5, 8, t), h: lerp(4, 6, t), blocks: 0, chips: lerp(1, 3, t), holes: lerp(0, 2, t), twin: 1, exits: 2, walls: 0.25, iters: lerp(300, 800, t), maxPar: lerp(12, 34, t), must: {} }),
   },
 ];
 const PER_WORLD = 10;

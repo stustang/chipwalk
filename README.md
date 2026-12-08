@@ -2,7 +2,7 @@
 
 Small grid puzzles for short breaks. Collect every chip, then reach the exit.
 
-Ten worlds of ten puzzles, each adding one idea: Push, Fill (holes), Slide (ice), Switch (flip doors), Weight (pressure plates), Arrow (one-way tiles), Crumble (floor that breaks behind you), Warp (portals), Twin (a mirrored partner) and Circuit (two-colour logic gates).
+Ten worlds of ten puzzles, each adding one idea: Push, Fill (holes), Slide (ice), Switch (flip doors), Weight (pressure plates), Arrow (one-way tiles), Crumble (floor that breaks behind you), Warp (portals), Circuit (two-colour logic gates) and Twin (a mirrored partner).
 
 **Play:** open `site/index.html` in a browser. Nothing to install. Live at https://chipwalk.com once deployed.
 

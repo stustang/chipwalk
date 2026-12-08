@@ -263,6 +263,15 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     catch (e) { return { unlocked: 0, perfect: {}, sound: true, best: {}, boards: {}, initials: '' }; }
   }
   const save = load();
+  // December 2026: worlds 9 and 10 swapped places (Mainframe now comes before Mirror). Progress is
+  // stored by position, so swap those two worlds' records once.
+  if ((save.order || 1) < 2) {
+    const swap = (o, a, b) => { if (!o) return; const t = o[a]; if (o[b] === undefined) delete o[a]; else o[a] = o[b]; if (t === undefined) delete o[b]; else o[b] = t; };
+    swap(save.best, 8, 9); swap(save.boards, 8, 9);
+    for (let i = 0; i < 10; i++) swap(save.perfect, `8-${i}`, `9-${i}`);
+    save.order = 2;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
   // ---------- sound ----------
@@ -279,7 +288,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
     const c = audio();
     if (!c) return;
     try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {}
-    if (save.music && music && !music.isPlaying()) music.play(c, L ? L.world : 0);
+    if (save.music && music && !music.isPlaying()) music.play(c, WORLDS[L ? L.world : 0].name);
     if (c.state === 'running') ACTIVATIONS.forEach((e) => window.removeEventListener(e, unlockAudio, true));
   }
   ACTIVATIONS.forEach((e) => window.addEventListener(e, unlockAudio, true));
@@ -333,7 +342,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   function setMusic(on) {
     save.music = on; persist(); hud();
     if (!music) return;
-    if (on && audio()) music.play(ac, L ? L.world : 0); else music.stop();
+    if (on && audio()) music.play(ac, WORLDS[L ? L.world : 0].name); else music.stop();
     track('music_toggle', { on });
   }
   // A saved "music on" starts from unlockAudio(), on the first interaction the browser accepts.
@@ -378,7 +387,7 @@ kbd { font: 500 11px var(--mono); color: var(--muted); }
   function startLevel(w, l) {
     if (!run || run.world !== w) run = { world: w, levels: [], restarts: 0, undos: 0 };
     W = w; dirs = []; awaitingInitials = false;
-    if (music) { music.setWorld(w); music.setExitOpen(false); }
+    if (music) { music.setWorld(WORLDS[w].name); music.setExitOpen(false); }
     L = PM.parse(WORLDS[w].levels[l].rows);
     L.world = w; L.level = l;
     state = PM.initialState(L); history = []; moves = 0; anim = null; queue.length = 0;

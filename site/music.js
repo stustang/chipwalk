@@ -15,6 +15,9 @@
     { name: 'Twin', root: 57, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 5, 4], secs: 8, wave: 'triangle', bells: 0.45, echo: true },
     { name: 'Circuit', root: 48, scale: [0, 3, 5, 7, 10], chords: [0, 2, 3, 1], secs: 6, wave: 'triangle', bells: 0.6, arp: true },
   ];
+  // Moods are looked up by the world's mechanic name ('Twin', 'Circuit'…), so reordering worlds
+  // never mixes them up. A number still works as a position in MOODS.
+  const moodFor = (k) => (typeof k === 'string' ? MOODS.find((m) => m.name === k) : MOODS[k]) || MOODS[0];
   const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
   const note = (m, degree, octave = 0) => {
     const n = m.scale.length, d = ((degree % n) + n) % n, o = Math.floor(degree / n) + octave;
@@ -89,7 +92,7 @@
 
     return {
       start(world = 0, at = ctx.currentTime) {
-        mood = MOODS[world] || MOODS[0];
+        mood = moodFor(world);
         chordIndex = 0; nextChord = at + 0.05; nextBeat = at + 1.5; running = true;
         master.gain.cancelScheduledValues(at);
         master.gain.setValueAtTime(master.gain.value, at);
@@ -103,7 +106,7 @@
         master.gain.linearRampToValueAtTime(0, t + fade);
       },
       setWorld(world) {
-        const m = MOODS[world] || MOODS[0];
+        const m = moodFor(world);
         if (m === mood) return;
         mood = m; chordIndex = 0;
         nextChord = Math.max(ctx.currentTime + 0.5, Math.min(nextChord, ctx.currentTime + 2));
