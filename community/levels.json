@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Corner Pocket",
+    "author": "stustang",
+    "mechanic": "Push",
+    "rows": [
+      "#######",
+      "#@.#..#",
+      "#.B..c#",
+      "#..#B.#",
+      "###.E.#",
+      "  #####"
+    ]
+  }
+]

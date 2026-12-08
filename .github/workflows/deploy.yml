@@ -32,6 +32,9 @@ jobs:
       - name: Test score API
         run: npm test
 
+      - name: Verify levels
+        run: npm run verify
+
       - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -40,3 +43,5 @@ jobs:
       - name: Deploy site, API and deploy role
         run: npx cdk deploy --all --require-approval never
         working-directory: infra
+        env:
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
