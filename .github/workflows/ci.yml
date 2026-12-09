@@ -34,4 +34,6 @@ jobs:
         run: npx cdk synth --all --no-lookups --quiet
         working-directory: infra
         env:
-          CDK_DEFAULT_ACCOUNT: 'ACCOUNT_ID'
+          # Placeholders: this job only checks that the templates build; it never touches AWS.
+          CDK_DEFAULT_ACCOUNT: '123456789012'
+          HOSTED_ZONE_ID: Z0000000000000EXAMPLE

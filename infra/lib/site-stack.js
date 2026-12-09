@@ -16,7 +16,7 @@ class SiteStack extends Stack {
     const domain = props.domainName;
     const www = `www.${domain}`;
 
-    const zone = route53.HostedZone.fromLookup(this, 'Zone', { domainName: domain });
+    const zone = route53.HostedZone.fromHostedZoneAttributes(this, 'Zone', { hostedZoneId: props.hostedZoneId, zoneName: domain });
 
     // CloudFront only accepts certificates from us-east-1, which is why the stack lives there.
     const certificate = new acm.Certificate(this, 'Certificate', {

@@ -4,3 +4,4 @@ cdk.out/
 *.log
 launch/music-previews/
 MAINTAINER.md
+cdk.context.json

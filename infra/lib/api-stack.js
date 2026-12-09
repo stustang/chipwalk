@@ -23,7 +23,7 @@ class ApiStack extends Stack {
     super(scope, id, props);
     const domain = props.domainName;
     const apiDomain = `api.${domain}`;
-    const zone = route53.HostedZone.fromLookup(this, 'Zone', { domainName: domain });
+    const zone = route53.HostedZone.fromHostedZoneAttributes(this, 'Zone', { hostedZoneId: props.hostedZoneId, zoneName: domain });
 
     const table = new dynamodb.TableV2(this, 'Scores', {
       partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
