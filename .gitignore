@@ -3,3 +3,4 @@ cdk.out/
 .DS_Store
 *.log
 launch/music-previews/
+MAINTAINER.md

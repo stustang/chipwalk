@@ -59,24 +59,12 @@ Par is the solver's optimal move count.
 |---|---|
 | `site/` | Everything that's online: the game (`index.html`), engine and solver (`engine.js`), levels (`levels.js`, generated), leaderboard and privacy pages, sharing and analytics (`social.js`), generated ambient music (`music.js`) |
 | `api/` | Score and like API: replays every submitted run before accepting it (`npm test`) |
-| `infra/` | AWS infrastructure as code (CDK) |
+| `infra/` | Hosting setup (maintainer only) |
 | `tools/` | Level generator (`generate.js`) and verifier (`verify.js`) |
 | `community/` | Community puzzle submissions |
 | `launch/` | Demo GIF and video (not deployed) |
 
 The game is plain HTML, CSS and JavaScript drawn on a canvas, with no framework and no build step. Sounds and music are generated live with Web Audio.
-
-### Hosting (for the maintainer)
-
-Everything runs on AWS in `us-east-1`:
-
-- **ChipwalkSite:** chipwalk.com. A private S3 bucket behind CloudFront, HTTPS, Route 53 records, clean URLs.
-- **ChipwalkApi:** api.chipwalk.com. HTTP API to Lambda to DynamoDB, rate-limited, callable only from chipwalk.com.
-- **ChipwalkGithub:** a role GitHub Actions assumes through OIDC (no stored keys), trusted only for the `main` branch.
-
-Pull requests run tests and level checks only (`.github/workflows/ci.yml`), with no AWS access. Merging to `main` deploys everything (`.github/workflows/deploy.yml`).
-
-Alerts (API errors and a $10/month budget for resources tagged `project=chipwalk`) go to the address in the `ALERT_EMAIL` repository variable. To deploy by hand, sign the AWS CLI in, then run `ALERT_EMAIL=you@example.com npm run deploy -- --require-approval never`.
 
 ## Credits
 
